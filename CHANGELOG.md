@@ -6,13 +6,18 @@ one. Add an entry when a change is one a user of the template would notice.
 A version is named by its date and is a git tag of the same name. A second version on
 the same day adds a number, as in `2026-12-04.1`.
 
-## Unreleased
+## 2026-12-06
 
-- The data types, the chunker and indexing, replacing and deleting a document by its
-  id.
+The first version.
+
+- The data types, the chunker that cuts at headings, and indexing, replacing and
+  deleting a document by its id. The reader takes a document's id from its front
+  matter.
 - The chunk store over the retrieval service and the chat model over the LLM gateway.
 - Rewriting a follow-up question and answering a question with citations or an
   abstention.
 - The evaluation, the settings from the environment and the commands `index`,
-  `delete`, `chat` and `evaluate`. They have not been run against the two services
-  yet.
+  `delete`, `chat` and `evaluate`.
+- The example: a made-up company's employee handbook, indexed as one document per
+  chapter, and 36 evaluation cases. The README gives the run against the two services
+  and its report.

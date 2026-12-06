@@ -124,3 +124,12 @@ built.
   replaces the 2026-12-05 entry's replaced document in the example.
 - Rejected or not built: 12 to 16 handbook files, a revised leave document, and a cut
   into chapters inside the pipeline.
+
+### 2026-12-06: a search turns the retrieval service's guards off
+
+- Why: the run against the real services showed the number guard removing the passage
+  that answers a question holding a number. "Are the 48 sick hours included in my 19
+  vacation days?" got no passage, because the passage that answers it holds other
+  numbers. The guards suit a product search, where a 16 inch monitor is a wrong result
+  for "15 inch monitor".
+- Rejected or not built: the service's defaults, which the spec first kept.
