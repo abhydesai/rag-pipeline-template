@@ -65,15 +65,24 @@ def test_a_delete_sends_the_ids_and_returns_how_many_existed() -> None:
     assert json.loads(request.content) == {"ids": ["guide#0000", "guide#0001"]}
 
 
+A_RESULT = {
+    "id": "guide#0003",
+    "score": 0.71,
+    "text": "text 3",
+    "metadata": {"team": "ops", "document_id": "guide", "chunk_index": 3},
+}
+
+
+def test_an_upsert_the_service_does_not_confirm_raises() -> None:
+    store = store_answered_by(recording([], 200, {}))
+
+    with pytest.raises(RetrievalServiceError):
+        store.upsert([a_chunk(0)])
+
+
 def test_a_search_is_a_vector_search_with_metadata_and_no_filter() -> None:
     requests: list[httpx2.Request] = []
-    result = {
-        "id": "guide#0003",
-        "score": 0.71,
-        "text": "text 3",
-        "metadata": {"team": "ops", "document_id": "guide", "chunk_index": 3},
-    }
-    store = store_answered_by(recording(requests, 200, {"results": [result]}))
+    store = store_answered_by(recording(requests, 200, {"results": [A_RESULT]}))
 
     (found,) = store.search("how many days", k=5)
 
@@ -121,8 +130,18 @@ def time_out(request: httpx2.Request) -> httpx2.Response:
         lambda request: httpx2.Response(200, text="not json"),
         recording([], 200, {"results": [{"id": "guide#0000", "score": 0.5}]}),
         recording([], 200, ["a list"]),
+        recording([], 200, {"results": [{**A_RESULT, "text": None}]}),
+        recording([], 200, {"results": [{**A_RESULT, "id": None}]}),
     ],
-    ids=["not a success", "timeout", "not json", "result without text", "a list"],
+    ids=[
+        "not a success",
+        "timeout",
+        "not json",
+        "result without text",
+        "a list",
+        "null text",
+        "null id",
+    ],
 )
 def test_a_reply_that_cannot_be_used_raises_and_no_result_is_returned(
     handler: Handler,

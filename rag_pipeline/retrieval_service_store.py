@@ -33,7 +33,13 @@ class RetrievalServiceStore:
             {"id": chunk.id, "text": chunk.text, "metadata": dict(chunk.metadata)}
             for chunk in chunks
         ]
-        self._post("documents", {"documents": documents})
+        body = self._post("documents", {"documents": documents})
+        # Without the service's count, the write is not known to have happened, and
+        # the caller would go on to delete the earlier version's chunks.
+        if _read(body, lambda: body["upserted"]) != len(documents):
+            raise RetrievalServiceError(
+                f"The service did not confirm {len(documents)} chunks: {str(body)[:200]}"
+            )
 
     def delete(self, chunk_ids: Sequence[str]) -> int:
         """Remove the chunks with these ids, and return how many existed."""
@@ -93,10 +99,17 @@ def _read[T](body: Any, read: Callable[[], T]) -> T:
 def _retrieved_chunk(result: Mapping[str, Any]) -> RetrievedChunk:
     metadata = result["metadata"]
     chunk = Chunk(
-        id=str(result["id"]),
-        document_id=str(metadata["document_id"]),
+        id=_text(result["id"]),
+        document_id=_text(metadata["document_id"]),
         index=int(metadata["chunk_index"]),
-        text=str(result["text"]),
+        text=_text(result["text"]),
         metadata=metadata,
     )
     return RetrievedChunk(chunk, float(result["score"]))
+
+
+def _text(value: object) -> str:
+    # `str(None)` would give a chunk whose text is "None", which could then be cited.
+    if not isinstance(value, str):
+        raise TypeError(f"Expected text and got {type(value).__name__}.")
+    return value

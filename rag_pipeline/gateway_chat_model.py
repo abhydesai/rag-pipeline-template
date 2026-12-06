@@ -32,15 +32,16 @@ class GatewayChatModel:
                 messages=[_as_sdk_message(message) for message in messages],
                 temperature=0,
             )
-        except OpenAIError as error:
+        except (OpenAIError, ValueError) as error:
             # A timeout, a refused connection and a reply that is not a success are
-            # all an `OpenAIError`.
+            # all an `OpenAIError`. A body marked as JSON that is not JSON leaves the
+            # SDK as a `JSONDecodeError`, which is a `ValueError`.
             raise GatewayError(
                 f"The request to the gateway failed: {type(error).__name__}: {error}"
             ) from error
         try:
             content = completion.choices[0].message.content
-        except (AttributeError, IndexError, TypeError) as error:
+        except (AttributeError, IndexError, KeyError, TypeError) as error:
             raise GatewayError("The gateway's reply holds no choice.") from error
         if not isinstance(content, str):
             raise GatewayError("The gateway's reply holds no text.")
