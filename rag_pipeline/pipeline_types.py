@@ -96,9 +96,17 @@ class Chunker(Protocol):
 class ChunkStore(Protocol):
     """Swap point: keeps chunks and searches them."""
 
-    def upsert(self, chunks: Sequence[Chunk]) -> None: ...
-    def delete(self, chunk_ids: Sequence[str]) -> int: ...
-    def search(self, query: str, k: int) -> list[RetrievedChunk]: ...
+    def upsert(self, chunks: Sequence[Chunk]) -> None:
+        """Write the chunks, each replacing a chunk of the same id."""
+        ...
+
+    def delete(self, chunk_ids: Sequence[str]) -> int:
+        """Remove the chunks with these ids, and return how many existed."""
+        ...
+
+    def search(self, query: str, k: int) -> list[RetrievedChunk]:
+        """Return the k chunks that fit the query best, the best first."""
+        ...
 
 
 class ChatModel(Protocol):

@@ -7,3 +7,6 @@ A version is named by its date and is a git tag of the same name. A second versi
 the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
+
+- The data types, the chunker and indexing, replacing and deleting a document by its
+  id. The clients of the two services and the commands are not built yet.

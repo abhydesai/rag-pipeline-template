@@ -35,5 +35,11 @@ def test_a_paragraph_longer_than_the_maximum_is_split_and_nothing_is_lost() -> N
     assert without_white_space("".join(chunks)) == without_white_space(paragraph)
 
 
+def test_a_cut_falls_at_a_sentence_end_when_each_sentence_fits() -> None:
+    chunks = split_into_chunks("Read this first. Try it again.", max_characters=18)
+
+    assert chunks == ["Read this first.", "Try it again."]
+
+
 def test_a_text_of_white_space_alone_gives_no_chunks() -> None:
     assert split_into_chunks("  \n\n \t ") == []

@@ -77,6 +77,33 @@ def test_indexing_again_with_fewer_chunks_leaves_only_the_new_chunks() -> None:
     assert of_other == other_before
 
 
+def test_indexing_again_removes_the_earlier_chunk_at_the_last_position() -> None:
+    store = InMemoryChunkStore()
+    index_document(document("guide", "x|" * 1000), split_at_bars, store)
+
+    index_document(document("guide", "new a"), split_at_bars, store)
+
+    assert list(store.chunks) == ["guide#0000"]
+
+
+def test_indexing_again_after_a_failed_delete_leaves_only_the_new_chunks() -> None:
+    store = InMemoryChunkStore()
+    index_document(document("guide", "a|b|c"), split_at_bars, store)
+    delete_that_works = store.delete
+
+    def delete_that_fails(chunk_ids: Sequence[str]) -> int:
+        raise RuntimeError("the store is down")
+
+    store.delete = delete_that_fails
+    with pytest.raises(RuntimeError):
+        index_document(document("guide", "new a"), split_at_bars, store)
+    store.delete = delete_that_works
+
+    index_document(document("guide", "new a"), split_at_bars, store)
+
+    assert {i: c.text for i, c in store.chunks.items()} == {"guide#0000": "new a"}
+
+
 def test_indexing_the_same_document_twice_leaves_the_store_the_same() -> None:
     store = InMemoryChunkStore()
     index_document(document("guide", "a|b|c"), split_at_bars, store)
