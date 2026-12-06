@@ -212,6 +212,11 @@ def answer_question(
   and the standalone question. The instructions say to answer only from the passages,
   to put the number of a passage after each statement taken from it, and to reply with
   `NOT_IN_PASSAGES` alone when the passages do not hold the answer.
+- `NOT_IN_PASSAGES` is defined in `prompts.py`, where the answer instructions name
+  it, and `answer_question.py` reads it from there.
+- A marker is `[n]` with one number. A number outside 1 to n is removed with the
+  white space before it. The citations are in the order of their numbers, one per
+  number used.
 - The answer's format comes from the prompt. The gateway refuses a request that asks
   for JSON output.
 

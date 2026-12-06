@@ -11,4 +11,5 @@ the same day adds a number, as in `2026-12-04.1`.
 - The data types, the chunker and indexing, replacing and deleting a document by its
   id.
 - The chunk store over the retrieval service and the chat model over the LLM gateway.
-  The commands are not built yet.
+- Rewriting a follow-up question and answering a question with citations or an
+  abstention. The commands are not built yet.
