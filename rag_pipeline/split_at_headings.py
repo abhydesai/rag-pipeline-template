@@ -56,7 +56,8 @@ def _fence_after(line: str, fence: str | None) -> str | None:
         return fence
     run, rest = found.groups()
     if fence is None:
-        return run
+        # A "`" run followed by text holding a "`" is inline code, not a fence.
+        return None if run[0] == "`" and "`" in rest else run
     # A run of the same mark, at least as long, with nothing after it closes the
     # block, so a shorter fence shown inside a code example does not.
     closes = run[0] == fence[0] and len(run) >= len(fence) and not rest.strip()
