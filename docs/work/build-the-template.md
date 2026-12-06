@@ -79,6 +79,6 @@ None.
 
 Steps 1 to 11 are built. The run of step 11 used `openai/gpt-6-luna` behind the
 gateway's route `default`, and set `RAG_MIN_SCORE` to 0.55: the off-topic cases score
-at most 0.438 and the answered cases at least 0.698. The README of step 12 gives both.
+at most 0.438 and the answered cases at least 0.663. The README of step 12 gives both.
 The run found that the retrieval service's number guard removed the passage that
 answers a question holding a number, so the pipeline turns both guards off.
