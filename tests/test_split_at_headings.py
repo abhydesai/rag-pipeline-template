@@ -80,6 +80,33 @@ def test_a_hash_line_inside_a_code_block_is_not_a_heading() -> None:
     assert piece.text.startswith("Setup\n```sh\n# install it")
 
 
+def test_a_shorter_fence_shown_inside_a_code_block_does_not_close_it() -> None:
+    text = "# Setup\n````md\n```sh\n```\n# install it\n````\n## After\nDone."
+
+    pieces = split_at_headings(text)
+
+    assert [piece.metadata["section_title"] for piece in pieces] == ["Setup", "After"]
+    assert "# install it" in pieces[0].text
+
+
+def test_a_heading_indented_by_up_to_three_spaces_starts_a_section() -> None:
+    pieces = split_at_headings("# Care\nWipe it.\n   ## 3.2 Descaling\nDescale it.")
+
+    assert pieces[1].text == "Care > 3.2 Descaling\nDescale it."
+
+
+def test_a_long_heading_path_keeps_its_end_and_the_chunk_its_length() -> None:
+    headings = "\n".join(f"{'#' * level} Heading of level {level}" for level in (1, 2, 3))
+
+    (piece,) = split_at_headings(f"{headings}\nThe text.", max_characters=100)
+
+    path, text = piece.text.split("\n")
+    assert len(path) == 25
+    assert path.endswith("Heading of level 3")
+    assert text == "The text."
+    assert len(piece.text) <= 100
+
+
 def test_one_long_file_many_sectioned_files_and_plain_files_index_the_same_way(
     tmp_path: Path,
 ) -> None:

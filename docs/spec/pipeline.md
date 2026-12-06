@@ -145,8 +145,9 @@ def delete_document(document_id: str, store: ChunkStore) -> bool: ...
 ```
 
 - `split_at_headings` is the chunker the commands use. It cuts a text into sections at
-  its Markdown headings (`#` to `######`), and a line inside a code block is not a
-  heading. Each chunk's text starts with its heading path, the headings from the top
+  its Markdown headings (`#` to `######`, indented by at most three spaces), and a
+  line inside a code block is not a heading. A code block is closed only by a fence of
+  its own mark, at least as long, with nothing after it. Each chunk's text starts with its heading path, the headings from the top
   level down joined by ` > `, such as `5. Leave > Vacation > 5.2.1 Annual entitlement`,
   then a new line and the section's text. The metadata holds `section_title`, and
   `section_number` when the heading starts with one, such as `5.2.1`.
@@ -348,6 +349,11 @@ class SettingsError(ValueError): ...
 
 def load_settings(environ: Mapping[str, str]) -> Settings: ...
 def build_pipeline(settings: Settings) -> Pipeline: ...
+
+
+class DocumentsNotLoaded(ValueError): ...
+
+
 def load_documents(folder: Path) -> list[Document]: ...
 ```
 
@@ -370,10 +376,10 @@ def load_documents(folder: Path) -> list[Document]: ...
 
 `load_documents` reads the `.md` and `.txt` files under a folder, as UTF-8. A
 document's id is the `document_id` of the file's front matter, the block between two
-`---` lines at its start, and otherwise the file's path inside the folder without its
+`---` lines at its start, which may be empty, and otherwise the file's path inside the folder without its
 ending. The front matter and HTML comments, such as page markers, are left out of the
-text. Two files that give one id, such as two versions of one document, are refused,
-and so is a path that is not a folder.
+text. Two files that give one id, such as two versions of one document, are refused
+with `DocumentsNotLoaded`, and so is a path that is not a folder.
 
 - The commands run as `python -m rag_pipeline`. They read the settings from the
   environment and do not read `.env` themselves: `uv run --env-file .env` loads it.
@@ -386,7 +392,8 @@ and so is a path that is not a folder.
   section, such as `[1] TVS-HB-001, 5.2.1 Annual vacation entitlement`.
 - `chat` keeps a question and its answer as turns. A question that got an abstention
   is left out of the turns.
-- A command that fails on a setting, a rejected document or either service prints the
+- A command that fails on a setting, a folder that cannot be loaded, a rejected
+  document or either service prints the
   error and ends with status 1.
 
 ## Rules
@@ -452,6 +459,7 @@ Each rule is checked by one or more tests.
 27. A section longer than the chunk size is split, every part starts with its heading
     path, and every chunk is at most `max_characters` long.
 28. A text without headings gives the chunks of `split_into_chunks` with no metadata,
-    and a `#` line inside a code block is not a heading.
+    and a `#` line inside a code block is not a heading, also when the block shows a
+    shorter fence.
 29. One long file, many files with headings and plain files are indexed by the same
     reader and chunker, each chunk under its document's id.

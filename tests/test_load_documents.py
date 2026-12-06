@@ -51,6 +51,17 @@ def test_front_matter_gives_the_id_and_it_and_html_comments_leave_the_text(
     }
 
 
+def test_empty_front_matter_is_left_out_and_a_later_rule_is_kept(tmp_path: Path) -> None:
+    (tmp_path / "warranty.md").write_text("---\n---\nThe warranty.\n\n---\n\nKeep it.\n")
+
+    (document,) = load_documents(tmp_path)
+
+    assert (document.id, document.text) == (
+        "warranty",
+        "The warranty.\n\n---\n\nKeep it.\n",
+    )
+
+
 def test_two_versions_of_one_document_in_a_folder_are_refused(tmp_path: Path) -> None:
     (tmp_path / "manual-v1.md").write_text("---\ndocument_id: KT-1\n---\nOld.")
     (tmp_path / "manual-v2.md").write_text("---\ndocument_id: KT-1\n---\nNew.")

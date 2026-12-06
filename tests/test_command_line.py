@@ -74,3 +74,13 @@ def test_chat_leaves_a_question_that_got_an_abstention_out_of_the_turns(
     assert "How many vacation days?" in last_rewrite
     assert "They get 15 days [1]." in last_rewrite
     assert "sick" not in last_rewrite
+
+
+def test_index_of_a_path_that_is_not_a_folder_ends_with_1_and_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name, value in ENVIRON.items():
+        monkeypatch.setenv(name, value)
+
+    assert main(["index", str(tmp_path / "no-such-folder")]) == 1
+    assert "not a folder" in capsys.readouterr().err

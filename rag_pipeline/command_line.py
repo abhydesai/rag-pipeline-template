@@ -16,7 +16,7 @@ from rag_pipeline.evaluate_pipeline import (
 )
 from rag_pipeline.gateway_chat_model import GatewayError
 from rag_pipeline.index_documents import DocumentRejected, delete_document, index_document
-from rag_pipeline.load_documents import load_documents
+from rag_pipeline.load_documents import DocumentsNotLoaded, load_documents
 from rag_pipeline.pipeline_settings import (
     Settings,
     SettingsError,
@@ -39,6 +39,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # read, ends the command with Python's own trace.
     except (
         SettingsError,
+        DocumentsNotLoaded,
         DocumentRejected,
         RetrievalServiceError,
         GatewayError,
