@@ -38,12 +38,12 @@ files of `chapters/` each time it runs, so a chapter the handbook drops leaves n
   email address and nothing shaped like a key, because the repo's secret scan reads it.
 - An answer cites a section by its number and title, such as `TVS-HB-001-ch05, 5.2.1
   Annual vacation entitlement`. Page numbers are not used, because they move with the layout.
-- Every fact a question asks for is stated in exactly one section, with numbers written
-  as digits.
+- Numbers are written as digits.
 - The values are unusual ones, such as 19 vacation days and not 15, so an answer taken
   from the model's memory of other handbooks is visibly wrong.
-- No chapter restates the facts of the others, as a summary or a list of common
-  questions would. The contents and the policy finder name sections and hold no facts.
+- Some facts are stated in more than one section, as in a real handbook. For example,
+  sections 8.2 and 9.5 both give the 1-hour deadline for reporting a security
+  incident. The contents and the policy finder name sections and hold no facts.
 
 ## What the handbook must contain
 
