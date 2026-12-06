@@ -49,8 +49,8 @@
 
   <rect class="box" x="230" y="60" width="180" height="76" rx="6"/>
   <text class="name" x="320" y="84">Chunker</text>
-  <text class="what" x="320" y="103">paragraphs, then sentences</text>
-  <text class="function mono" x="320" y="122">split_into_chunks.py</text>
+  <text class="what" x="320" y="103">headings, then paragraphs</text>
+  <text class="function mono" x="320" y="122">split_at_headings.py</text>
 
   <rect class="box" x="430" y="60" width="180" height="76" rx="6"/>
   <text class="name" x="520" y="84">Index</text>

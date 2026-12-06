@@ -66,7 +66,7 @@ Stage 6
       the answered cases, and run the walkthrough. Proof: each step of the walkthrough
       gives what `docs/spec/example-handbook.md` says, and the evaluation's report is
       recorded in the pull request.
-- [ ] 12. The README: how to start the two services, how to index, ask and evaluate,
+- [x] 12. The README: how to start the two services, how to index, ask and evaluate,
       the swap points and the files. The architecture diagram is checked against what
       was built. Proof: on a fresh clone, the README's steps alone give one cited
       answer.
@@ -77,8 +77,9 @@ None.
 
 ## Notes for the next session
 
-Steps 1 to 11 are built. The run of step 11 used `openai/gpt-6-luna` behind the
-gateway's route `default`, and set `RAG_MIN_SCORE` to 0.55: the off-topic cases score
-at most 0.438 and the answered cases at least 0.663. The README of step 12 gives both.
+Steps 1 to 12 are built. The first version is tagged when step 12 is merged. The run
+of step 11 used `openai/gpt-6-luna` behind the gateway's route `default`, and set
+`RAG_MIN_SCORE` to 0.55: the off-topic cases score at most 0.438 and the answered cases
+at least 0.663. The README gives both.
 The run found that the retrieval service's number guard removed the passage that
 answers a question holding a number, so the pipeline turns both guards off.

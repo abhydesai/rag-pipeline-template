@@ -17,11 +17,9 @@ leaves out and where each would attach.
 
 ## Status
 
-Everything in the package is built: indexing, answering, the evaluation and the
-commands. The example's documents are not written yet, and nothing has been run against
-the two real services. `docs/SPEC.md` describes the project, and
-`docs/work/build-the-template.md` holds the build steps. This README gains the commands
-and the setup with the example.
+Everything in the spec is built, and the example has been run against the two real
+services. `docs/SPEC.md` describes the project, and `docs/work/build-the-template.md`
+holds the build steps.
 
 ## Checks
 
@@ -35,6 +33,114 @@ npm run check
 
 `npm run check` runs the formatter, the linter, the type checker, the secret scan and
 the tests. `docs/agents/CHECKS.md` describes them.
+
+## Run it
+
+The pipeline needs Python 3.12 or later, [uv](https://docs.astral.sh/uv/), and the two
+services it calls, each running from its own repo. Both listen on port 8000 by default,
+so the retrieval service is started here on port 8001.
+
+1. Start the retrieval service, as the "Run it" section of
+   [its README](https://github.com/abhydesai/retrieval-service-template#run-it)
+   describes, with `--port 8001` added to its `uvicorn` command. No key is needed.
+2. Start the LLM gateway, as the "Start the gateway" section of
+   [its README](https://github.com/abhydesai/llm-gateway-template#start-the-gateway)
+   describes. In its `gateway.toml`, give the route `default` the model to use. The
+   example was run with `openai/gpt-6-luna` through OpenRouter.
+3. In this repo, copy the settings and fill them in. `.env` is git-ignored.
+
+   ```sh
+   uv sync
+   cp .env.example .env
+   ```
+
+   | Setting | Value for the example |
+   |---|---|
+   | `RAG_RETRIEVAL_URL` | `http://127.0.0.1:8001` |
+   | `RAG_COLLECTION` | `handbook` |
+   | `RAG_GATEWAY_URL` | `http://127.0.0.1:8000` |
+   | `RAG_GATEWAY_KEY` | The caller key set in the gateway's `.env` |
+   | `RAG_MODEL` | `default` |
+   | `RAG_MIN_SCORE` | `0.55` |
+   | `RAG_TOP_K` | `5` |
+
+4. Index the example's chapters, then ask questions. An empty line ends the chat.
+
+   ```sh
+   uv run --env-file .env python -m rag_pipeline index examples/handbook/chapters
+   uv run --env-file .env python -m rag_pipeline chat
+   ```
+
+The two other commands delete one document by its id and run the evaluation:
+
+```sh
+uv run --env-file .env python -m rag_pipeline delete TVS-HB-001-ch05
+uv run --env-file .env python -m rag_pipeline evaluate \
+  examples/handbook/eval_cases.jsonl examples/handbook/chapters
+```
+
+## The example
+
+The documents are a made-up company's employee handbook,
+`examples/handbook/employee-handbook-v1.1.md`.
+`examples/handbook/split_handbook_into_chapters.py` writes it as one file per chapter
+into `examples/handbook/chapters/`, and each file is indexed as its own document. How
+to cut one large file is a choice about that file, so it is made in the example's
+script and not in the pipeline. `docs/spec/example-handbook.md` describes the handbook
+and the evaluation's cases.
+
+This chat follows the walkthrough of that spec. It asks about vacation, follows up,
+asks a question off the handbook's topics, and asks one the handbook does not answer:
+
+```text
+> How many vacation days do new employees get?
+Regular full-time employees on a 40-hour schedule earn vacation at a rate of 19 days (152 hours) per year before their fifth anniversary. It accrues over time; it is not given upfront as a full balance. [1]
+  [1] TVS-HB-001-ch05, 5.2.1 Annual vacation entitlement (score 0.814)
+> And after five years?
+They earn 23 vacation days per year (184 hours) beginning on their fifth employment anniversary. [1]
+  [1] TVS-HB-001-ch05, 5.2.1 Annual vacation entitlement (score 0.831)
+> What is a good recipe for pizza dough?
+No answer: no_passage_above_threshold.
+> What is the current mileage reimbursement rate in dollars per mile?
+No answer: answer_not_in_passages.
+```
+
+After `delete TVS-HB-001-ch05`, the vacation question gets `No answer:
+answer_not_in_passages`, and a question on another chapter is still answered.
+
+### The evaluation
+
+The evaluation runs the 36 cases in `examples/handbook/eval_cases.jsonl` and scores
+retrieval apart from the answers. The run of Dec 6 2026, with the settings above:
+
+| Measure | Score |
+|---|---|
+| Recall at k | 1.000 |
+| Mean reciprocal rank | 0.869 |
+| Answered when answerable | 1.000 |
+| Abstained when unanswerable | 0.875 |
+| Answer correct | 1.000 |
+| Citation correct | 1.000 |
+
+Every answerable case found its passage and was answered with the required text and
+a citation of a listed passage. One of the eight unanswerable cases was answered: asked
+for the meal allowance in Japan, the model said the passages do not give it but cited
+one, so the pipeline counted an answer.
+
+`RAG_MIN_SCORE` has no default, because it depends on the documents and the embedding
+model. The report prints the highest score retrieved for each case, and the threshold
+goes between the off-topic cases and the answered ones:
+
+| Cases | Number | Highest score retrieved, lowest to highest |
+|---|---|---|
+| Off the handbook's topics | 3 | 0.427 to 0.438 |
+| On its topics, not answered by it | 5 | 0.632 to 0.773 |
+| Answerable | 28 | 0.663 to 0.927 |
+
+The threshold of 0.55 stops the three off-topic cases. The cases on the handbook's
+topics that it does not answer score as high as answerable ones, so the model declines
+them, not the threshold. For other documents, run `evaluate` with `RAG_MIN_SCORE=0`
+first and set it from the report.
 
 ## How it works
 
@@ -67,7 +173,7 @@ likely to replace.
 
 | Swap point | What is built |
 |---|---|
-| The chunker | [Chonkie](https://github.com/feyninc/chonkie)'s recursive chunker |
+| The chunker | A cut at Markdown headings, then [Chonkie](https://github.com/feyninc/chonkie)'s recursive chunker inside a long section |
 | The chunk store | A client of the retrieval service |
 | The chat model | The OpenAI SDK pointed at the LLM gateway |
 | The prompts | The rewrite instructions and the answer instructions |
@@ -89,6 +195,8 @@ supports its claim, is listed with where each would attach in the
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/work/build-the-template.md` | The build steps |
+| `rag_pipeline/` | The package: one module per part, named in `docs/spec/pipeline.md` |
+| `examples/handbook/` | The example's handbook, its chapters, the script that cuts them and the evaluation's cases |
 | `.env.example` | The names of what the pipeline reads from the environment |
 | `CHANGELOG.md` | What changed in each version |
 | `LICENSE` | The MIT license |
