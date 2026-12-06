@@ -18,8 +18,7 @@ leaves out and where each would attach.
 ## Status
 
 Everything in the spec is built, and the example has been run against the two real
-services. `docs/SPEC.md` describes the project, and `docs/work/build-the-template.md`
-holds the build steps.
+services. `docs/SPEC.md` describes the project.
 
 ## Checks
 
@@ -71,12 +70,15 @@ so the retrieval service is started here on port 8001.
    uv run --env-file .env python -m rag_pipeline chat
    ```
 
-The two other commands delete one document by its id and run the evaluation:
+The two other commands run the evaluation and delete one document by its id. The
+evaluation needs every chapter indexed, so it runs before the delete, and indexing the
+folder again brings the deleted chapter back:
 
 ```sh
-uv run --env-file .env python -m rag_pipeline delete TVS-HB-001-ch05
 uv run --env-file .env python -m rag_pipeline evaluate \
   examples/handbook/eval_cases.jsonl examples/handbook/chapters
+uv run --env-file .env python -m rag_pipeline delete TVS-HB-001-ch05
+uv run --env-file .env python -m rag_pipeline index examples/handbook/chapters
 ```
 
 ## The example
@@ -111,7 +113,8 @@ answer_not_in_passages`, and a question on another chapter is still answered.
 ### The evaluation
 
 The evaluation runs the 36 cases in `examples/handbook/eval_cases.jsonl` and scores
-retrieval apart from the answers. The run of Dec 6 2026, with the settings above:
+retrieval apart from the answers. The run of Dec 6 2026, with the settings above and
+the retrieval service's embedding model, `BAAI/bge-small-en-v1.5`:
 
 | Measure | Score |
 |---|---|
@@ -137,10 +140,11 @@ goes between the off-topic cases and the answered ones:
 | On its topics, not answered by it | 5 | 0.632 to 0.773 |
 | Answerable | 28 | 0.663 to 0.927 |
 
-The threshold of 0.55 stops the three off-topic cases. The cases on the handbook's
-topics that it does not answer score as high as answerable ones, so the model declines
-them, not the threshold. For other documents, run `evaluate` with `RAG_MIN_SCORE=0`
-first and set it from the report.
+The threshold of 0.55 stops the three off-topic cases. The five cases on the handbook's
+topics that it does not answer score as high as answerable ones, so they pass the
+threshold and the model has to decline them; it declined four. The threshold depends on
+the documents and the embedding model, so for other documents, or another embedding
+model, run `evaluate` with `RAG_MIN_SCORE=0` first and set it from the report.
 
 ## How it works
 
@@ -194,7 +198,6 @@ supports its claim, is listed with where each would attach in the
 | `docs/spec/example-handbook.md` | What the example's handbook and the evaluation's questions must contain |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
-| `docs/work/build-the-template.md` | The build steps |
 | `rag_pipeline/` | The package: one module per part, named in `docs/spec/pipeline.md` |
 | `examples/handbook/` | The example's handbook, its chapters, the script that cuts them and the evaluation's cases |
 | `.env.example` | The names of what the pipeline reads from the environment |
