@@ -89,6 +89,12 @@ def test_a_shorter_fence_shown_inside_a_code_block_does_not_close_it() -> None:
     assert "# install it" in pieces[0].text
 
 
+def test_a_line_of_inline_code_does_not_open_a_code_block() -> None:
+    pieces = split_at_headings("# Use\n```name``` is a name.\n## After\nDone.")
+
+    assert [piece.metadata["section_title"] for piece in pieces] == ["Use", "After"]
+
+
 def test_a_heading_indented_by_up_to_three_spaces_starts_a_section() -> None:
     pieces = split_at_headings("# Care\nWipe it.\n   ## 3.2 Descaling\nDescale it.")
 

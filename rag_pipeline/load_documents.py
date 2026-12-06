@@ -52,5 +52,13 @@ def _front_matter_id(front_matter: str) -> str | None:
     for line in front_matter.splitlines():
         key, colon, value = line.partition(":")
         if colon and key.strip() == "document_id":
-            return value.strip().strip("\"'") or None
+            return _scalar(value.strip()) or None
     return None
+
+
+def _scalar(value: str) -> str:
+    """Read a front-matter value: the text inside its quotes, or before a comment."""
+    if value[:1] in ("'", '"'):
+        return value[1:].split(value[0], 1)[0]
+    # As in YAML, " #" starts a comment, and "#" inside a word does not.
+    return re.split(r"[ \t]#", value, maxsplit=1)[0].strip()

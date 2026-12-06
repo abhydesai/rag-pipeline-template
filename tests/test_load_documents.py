@@ -62,6 +62,18 @@ def test_empty_front_matter_is_left_out_and_a_later_rule_is_kept(tmp_path: Path)
     )
 
 
+@pytest.mark.parametrize(
+    "line",
+    ['document_id: "KT-1" # stable', "document_id: KT-1 # stable", "document_id: KT-1"],
+)
+def test_a_comment_after_the_front_matter_id_is_not_part_of_it(
+    tmp_path: Path, line: str
+) -> None:
+    (tmp_path / "manual.md").write_text(f"---\n{line}\n---\nText.")
+
+    assert [document.id for document in load_documents(tmp_path)] == ["KT-1"]
+
+
 def test_two_versions_of_one_document_in_a_folder_are_refused(tmp_path: Path) -> None:
     (tmp_path / "manual-v1.md").write_text("---\ndocument_id: KT-1\n---\nOld.")
     (tmp_path / "manual-v2.md").write_text("---\ndocument_id: KT-1\n---\nNew.")

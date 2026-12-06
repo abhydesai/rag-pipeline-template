@@ -147,9 +147,10 @@ def delete_document(document_id: str, store: ChunkStore) -> bool: ...
 - `split_at_headings` is the chunker the commands use. It cuts a text into sections at
   its Markdown headings (`#` to `######`, indented by at most three spaces), and a
   line inside a code block is not a heading. A code block is closed only by a fence of
-  its own mark, at least as long, with nothing after it. Each chunk's text starts with its heading path, the headings from the top
-  level down joined by ` > `, such as `5. Leave > Vacation > 5.2.1 Annual entitlement`,
-  then a new line and the section's text. The metadata holds `section_title`, and
+  its own mark, at least as long, with nothing after it. Each chunk's text starts with
+  its heading path, the headings from the top level down joined by ` > `, such as
+  `5. Leave > Vacation > 5.2.1 Annual entitlement`, then a new line and the section's
+  text. The metadata holds `section_title`, and
   `section_number` when the heading starts with one, such as `5.2.1`.
 - A section longer than the chunk size is split by `split_into_chunks`, with room left
   for the heading path, and each part starts with the path. A heading path longer than
@@ -162,8 +163,8 @@ def delete_document(document_id: str, store: ChunkStore) -> bool: ...
   then at sentences, and packs the pieces up to the chunk size without overlap. It is
   given the `character` tokenizer, so the chunk size is a count of characters, and its
   default rules, with its minimum chunk length set to 1, because the default of 24
-  cuts inside a word after a short sentence. Each chunk has the white space at its ends removed, and a chunk of
-  white space alone is dropped.
+  cuts inside a word after a short sentence. Each chunk has the white space at its ends
+  removed, and a chunk of white space alone is dropped.
 - The chunker returns texts with metadata, and `index_document` gives them their ids.
   A chunk's metadata is the document's, then the chunker's, then `document_id` and
   `chunk_index`, so a chunker cannot replace the two. A chunker that
@@ -376,10 +377,11 @@ def load_documents(folder: Path) -> list[Document]: ...
 
 `load_documents` reads the `.md` and `.txt` files under a folder, as UTF-8. A
 document's id is the `document_id` of the file's front matter, the block between two
-`---` lines at its start, which may be empty, and otherwise the file's path inside the folder without its
-ending. The front matter and HTML comments, such as page markers, are left out of the
-text. Two files that give one id, such as two versions of one document, are refused
-with `DocumentsNotLoaded`, and so is a path that is not a folder.
+`---` lines at its start, which may be empty, and otherwise the file's path inside the
+folder without its ending. The id may be quoted, and a ` #` after it starts a comment.
+The front matter and HTML comments, such as page markers, are left out of the text.
+Two files that give one id, such as two versions of one document, are refused with
+`DocumentsNotLoaded`, and so is a path that is not a folder.
 
 - The commands run as `python -m rag_pipeline`. They read the settings from the
   environment and do not read `.env` themselves: `uv run --env-file .env` loads it.
