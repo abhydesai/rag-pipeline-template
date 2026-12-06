@@ -41,8 +41,8 @@ Stage 3
 
 Stage 4
 
-- [ ] 6. `prompts.py` and `rewrite_question.py`. Proof: rule 13.
-- [ ] 7. `answer_question.py`. Proof: rules 8 to 12, 14 and 24.
+- [x] 6. `prompts.py` and `rewrite_question.py`. Proof: rule 13.
+- [x] 7. `answer_question.py`. Proof: rules 8 to 12, 14 and 24.
 
 Stage 5
 
@@ -72,4 +72,4 @@ Stage 6
 
 ## Notes for the next session
 
-Steps 1 to 5 are built. Start at step 6.
+Steps 1 to 7 are built. Start at step 8.

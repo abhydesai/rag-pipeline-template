@@ -89,8 +89,20 @@ def time_out(request: httpx2.Request) -> httpx2.Response:
         lambda request: httpx2.Response(
             200, json=completion({"role": "assistant", "content": None})
         ),
+        lambda request: httpx2.Response(
+            200, content=b'{"choices": [', headers={"Content-Type": "application/json"}
+        ),
+        lambda request: httpx2.Response(200, json={"id": "made-up", "choices": {}}),
     ],
-    ids=["not a success", "timeout", "not json", "no choice", "no text"],
+    ids=[
+        "not a success",
+        "timeout",
+        "not json",
+        "no choice",
+        "no text",
+        "cut-off json",
+        "choices not a list",
+    ],
 )
 def test_a_reply_that_cannot_be_used_raises_and_no_text_is_returned(
     handler: Handler,
