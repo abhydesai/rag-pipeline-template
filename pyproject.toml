@@ -1,6 +1,6 @@
 [project]
 name = "rag-pipeline-template"
-version = "0.0.0"
+version = "2026.12.6"
 description = "A small project to start from when answering questions from documents with a language model."
 requires-python = ">=3.12"
 readme = "README.md"
