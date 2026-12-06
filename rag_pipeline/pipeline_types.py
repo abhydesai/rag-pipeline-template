@@ -16,6 +16,14 @@ class Document:
 
 
 @dataclass(frozen=True)
+class ChunkText:
+    """A chunk's text and its own metadata, as a chunker gives it, before its id."""
+
+    text: str
+    metadata: Mapping[str, str]  # such as the section the text comes from
+
+
+@dataclass(frozen=True)
 class Chunk:
     """One piece of a document, as the store keeps it."""
 
@@ -90,7 +98,7 @@ class Prompts:
 class Chunker(Protocol):
     """Swap point: splits a document's text into chunk texts, in order."""
 
-    def __call__(self, text: str) -> list[str]: ...
+    def __call__(self, text: str) -> list[ChunkText]: ...
 
 
 class ChunkStore(Protocol):

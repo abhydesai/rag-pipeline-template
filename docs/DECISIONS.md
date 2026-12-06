@@ -113,3 +113,14 @@ built.
 - Why: with the turns in the answer call, an earlier answer could act as a source
   beside the passages. Left to the agent.
 - Rejected or not built: the conversation in the answer call.
+
+### 2026-12-06: the handbook is one file, indexed as one document per chapter
+
+- Why: the owner chose one long handbook with numbered sections, since a knowledge base
+  often comes as one large file. How such a file is cut depends on the source, so the
+  cut into chapters is in the example's own script, and the pipeline indexes whatever
+  files it is given. Answers cite a section number, not a page, which moves with the
+  layout. Replacing a document is shown by the tests, not by a revised copy. This
+  replaces the 2026-12-05 entry's replaced document in the example.
+- Rejected or not built: 12 to 16 handbook files, a revised leave document, and a cut
+  into chapters inside the pipeline.

@@ -1,6 +1,12 @@
 """Indexing, replacing and deleting a document by its id, and the chunk id scheme."""
 
-from rag_pipeline.pipeline_types import Chunk, Chunker, ChunkStore, Document
+from rag_pipeline.pipeline_types import (
+    Chunk,
+    Chunker,
+    ChunkStore,
+    ChunkText,
+    Document,
+)
 
 # The retrieval service takes at most 1,000 documents in an upsert and 1,000 ids in a
 # delete, so a document of at most 1,000 chunks is written and removed in one call each.
@@ -21,15 +27,15 @@ def chunk_id(document_id: str, index: int) -> str:
 def index_document(document: Document, chunker: Chunker, store: ChunkStore) -> int:
     """Write a document's chunks, replace an earlier version, and return their count."""
     _reject_bad_id_or_metadata(document)
-    texts = chunker(document.text)
-    if not texts:
+    pieces = chunker(document.text)
+    if not pieces:
         raise DocumentRejected(f"Document {document.id!r} gives no chunks.")
-    if len(texts) > MAX_CHUNKS_PER_DOCUMENT:
+    if len(pieces) > MAX_CHUNKS_PER_DOCUMENT:
         raise DocumentRejected(
-            f"Document {document.id!r} gives {len(texts)} chunks, and the most a "
+            f"Document {document.id!r} gives {len(pieces)} chunks, and the most a "
             f"document may have is {MAX_CHUNKS_PER_DOCUMENT}."
         )
-    chunks = [_chunk_at(document, index, text) for index, text in enumerate(texts)]
+    chunks = [_chunk_at(document, index, piece) for index, piece in enumerate(pieces)]
     # The upsert comes first: if it fails, the earlier version is still whole. If the
     # delete fails, indexing the document again repairs it.
     store.upsert(chunks)
@@ -56,13 +62,19 @@ def _reject_bad_id_or_metadata(document: Document) -> None:
             )
 
 
-def _chunk_at(document: Document, index: int, text: str) -> Chunk:
-    metadata = {**document.metadata, "document_id": document.id, "chunk_index": index}
+def _chunk_at(document: Document, index: int, piece: ChunkText) -> Chunk:
+    # The two reserved keys come last, so a chunker's metadata cannot replace them.
+    metadata = {
+        **document.metadata,
+        **piece.metadata,
+        "document_id": document.id,
+        "chunk_index": index,
+    }
     return Chunk(
         id=chunk_id(document.id, index),
         document_id=document.id,
         index=index,
-        text=text,
+        text=piece.text,
         metadata=metadata,
     )
 

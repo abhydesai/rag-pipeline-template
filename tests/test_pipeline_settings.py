@@ -34,9 +34,10 @@ def test_a_missing_or_empty_required_variable_is_named(name: str) -> None:
         load_settings({**ENVIRON, name: "  "})
 
 
-def test_a_min_score_that_is_not_a_number_is_named() -> None:
+@pytest.mark.parametrize("value", ["high", "nan", "inf"])
+def test_a_min_score_that_is_not_a_finite_number_is_named(value: str) -> None:
     with pytest.raises(SettingsError, match="RAG_MIN_SCORE"):
-        load_settings({**ENVIRON, "RAG_MIN_SCORE": "high"})
+        load_settings({**ENVIRON, "RAG_MIN_SCORE": value})
 
 
 @pytest.mark.parametrize("top_k", ["0", "101", "-3", "2.5", "many"])

@@ -53,7 +53,8 @@ built choice that someone starting from the template is likely to replace.
 
 Update this section in the change that builds a part.
 
-- Built: the data types and the swap points' interfaces, the chunker, indexing,
+- Built: the data types and the swap points' interfaces, the chunker that cuts at
+  headings, indexing,
   replacing and deleting a document by its id, the clients of the retrieval service
   and the LLM gateway, the prompts, rewriting and answering a question, the
   evaluation, the settings, the loader of documents and the commands.
@@ -68,7 +69,9 @@ keeps the conversation and sends the earlier turns with each question.
 
 The path of one document, when it is indexed or replaced:
 
-1. The chunker splits the document's text into chunks.
+1. The chunker cuts the document's text into sections at its headings and splits a
+   long section into chunks. Each chunk starts with its heading path and names its
+   section in its metadata.
 2. Each chunk gets the id `<document id>#<position>`, with the position as four
    digits, and the document's id and the position in its metadata.
 3. One upsert writes the chunks to the retrieval service, which applies it whole or
@@ -125,7 +128,7 @@ documents can and cannot answer.
 
 | Swap point | What is built |
 |---|---|
-| The chunker | Chonkie's recursive chunker, which splits at paragraphs, then sentences, up to a chunk size |
+| The chunker | A cut at Markdown headings, then Chonkie's recursive chunker inside a long section, which splits at paragraphs, then sentences, up to a chunk size |
 | The chunk store | A client of the retrieval service's HTTP interface |
 | The chat model | The OpenAI SDK pointed at the LLM gateway |
 | The prompts | The rewrite instructions and the answer instructions, kept as data |
@@ -146,7 +149,7 @@ documents can and cannot answer.
 | An answer with numbered citations, each checked against the passages shown | Core |
 | Abstention at three points, each with its own reason | Core |
 | The evaluation: retrieval measured apart from the answers, with a scorer that can be swapped | Core |
-| The example: the handbook, a revised document and the evaluation's questions | Core |
+| The example: the handbook and the evaluation's questions | Core |
 | Settings from environment variables | Extra |
 | A loader of `.md` and `.txt` files from a folder | Extra |
 | Creating the collection when it is absent | Extra |
@@ -162,7 +165,7 @@ documents can and cannot answer.
 | Reranking | `answer_question`, between the threshold and the model call |
 | Query expansion or several searches per question | `rewrite_question` |
 | Metadata filters and access control per user | The search of the chunk store, which sends no filter |
-| Chunking by headings, by meaning or with overlap | Another chunker |
+| Chunking by meaning or with overlap | Another chunker |
 | Loading PDF, HTML or DOCX files | `load_documents` |
 | Syncing a folder: removing documents whose files are gone, skipping unchanged ones | The `index` command |
 | A document of more than 1,000 chunks | `index_documents`, with a stored list of chunk ids per document |
@@ -185,5 +188,4 @@ documents can and cannot answer.
 
 - Pipeline: the modules, the types, the functions and the rules the tests check.
   `docs/spec/pipeline.md`.
-- Example handbook: what the handbook, the revised document and the evaluation's
-  questions must contain. `docs/spec/example-handbook.md`.
+- Example handbook: what the handbook and the evaluation's questions must contain. `docs/spec/example-handbook.md`.
