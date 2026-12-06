@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
+from rag_pipeline import command_line
 from rag_pipeline.command_line import main
+from rag_pipeline.pipeline_types import Chunk, Pipeline
+from rag_pipeline.prompts import DEFAULT_PROMPTS, NOT_IN_PASSAGES
+from tests.in_memory_chunk_store import InMemoryChunkStore
+from tests.scripted_chat_model import ScriptedChatModel
 from tests.test_pipeline_settings import ENVIRON
 
 
@@ -40,3 +45,32 @@ def test_a_missing_setting_ends_a_command_with_1_and_names_the_variable(
 
     assert main(["delete", "warranty"]) == 1
     assert "RAG_RETRIEVAL_URL" in capsys.readouterr().err
+
+
+def test_chat_leaves_a_question_that_got_an_abstention_out_of_the_turns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name, value in ENVIRON.items():
+        monkeypatch.setenv(name, value)
+    store = InMemoryChunkStore()
+    store.upsert([Chunk("leave#0000", "leave", 0, "New employees get 15 days.", {})])
+    model = ScriptedChatModel(
+        "They get 15 days [1].",
+        "How many sick days do new employees get?",
+        NOT_IN_PASSAGES,
+        "How many vacation days after five years?",
+        "It is 20 days [1].",
+    )
+    pipeline = Pipeline(store, model, DEFAULT_PROMPTS, top_k=5, min_score=0.0)
+    monkeypatch.setattr(command_line, "build_pipeline", lambda settings: pipeline)
+    questions = iter(["How many vacation days?", "And sick days?", "And later?", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(questions))
+
+    assert main(["chat"]) == 0
+
+    # Requests: answer, rewrite, answer, rewrite, answer. The last rewrite sees the
+    # first question and its answer, and not the question that got an abstention.
+    last_rewrite = model.requests[3][1].content
+    assert "How many vacation days?" in last_rewrite
+    assert "They get 15 days [1]." in last_rewrite
+    assert "sick" not in last_rewrite

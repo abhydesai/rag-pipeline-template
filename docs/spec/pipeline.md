@@ -345,16 +345,17 @@ def load_documents(folder: Path) -> list[Document]: ...
 | `chat` | Reads questions from the terminal and keeps the turns in memory for the follow-ups |
 | `evaluate CASES FOLDER` | Runs the cases against the pipeline and prints the report |
 
-`load_documents` reads the `.md` and `.txt` files under a folder. A document's id is
-the file's path inside the folder without its ending. Two files that give one id are
-refused.
+`load_documents` reads the `.md` and `.txt` files under a folder, as UTF-8. A
+document's id is the file's path inside the folder without its ending. Two files that
+give one id are refused, and so is a path that is not a folder.
 
 - The commands run as `python -m rag_pipeline`. They read the settings from the
   environment and do not read `.env` themselves: `uv run --env-file .env` loads it.
 - `build_store(settings)` in `pipeline_settings.py` builds the chunk store alone.
   `index` and `delete` use it, and `build_pipeline` builds the rest on it.
-- A request to the retrieval service waits at most 60 seconds, and one to the gateway
-  at most 120.
+- The client of the retrieval service has a timeout of 60 seconds, and the client of
+  the gateway one of 120. A timeout applies to connecting and to each read, not to the
+  whole request.
 - `chat` keeps a question and its answer as turns. A question that got an abstention
   is left out of the turns.
 - A command that fails on a setting, a rejected document or either service prints the

@@ -66,9 +66,10 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _index(arguments: argparse.Namespace, settings: Settings) -> int:
+    documents = load_documents(arguments.folder)
     store = build_store(settings)
     store.create_collection_if_absent()
-    for document in load_documents(arguments.folder):
+    for document in documents:
         count = index_document(document, split_into_chunks, store)
         print(f"{document.id}: {count} chunks")
     return 0

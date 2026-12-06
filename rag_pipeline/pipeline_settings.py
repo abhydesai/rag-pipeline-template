@@ -1,5 +1,6 @@
 """The settings read from the environment, and the pipeline built from them."""
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -60,9 +61,13 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
 
 def _min_score(value: str) -> float:
     try:
-        return float(value)
+        min_score = float(value)
     except ValueError:
         raise SettingsError("RAG_MIN_SCORE is not a number.") from None
+    # float() takes "nan", and no score is at or above NaN, so every question abstains.
+    if not math.isfinite(min_score):
+        raise SettingsError("RAG_MIN_SCORE is not a finite number.")
+    return min_score
 
 
 def _top_k(value: str) -> int:
