@@ -6,6 +6,14 @@ one. Add an entry when a change is one a user of the template would notice.
 A version is named by its date and is a git tag of the same name. A second version on
 the same day adds a number, as in `2026-12-04.1`.
 
+## 2026-12-06.1
+
+- The review workflow, `.github/workflows/review-pull-requests.yaml`, is removed. A
+  pull request is reviewed by hand before the merge, as `docs/agents/REVIEW.md`
+  describes.
+- The example handbook's section 1.5 and acknowledgment name version 1.1, effective
+  July 1, 2027, as its cover does.
+
 ## 2026-12-06
 
 The first version.
