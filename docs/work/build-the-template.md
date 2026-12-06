@@ -47,7 +47,7 @@ Stage 4
 Stage 5
 
 - [x] 8. `evaluate_pipeline.py`. Proof: rules 19 to 22.
-- [ ] 9. `pipeline_settings.py`, `load_documents.py` and `command_line.py`. Proof:
+- [x] 9. `pipeline_settings.py`, `load_documents.py` and `command_line.py`. Proof:
       rules 18, 23 and 25.
 
 Stage 6
@@ -72,4 +72,4 @@ Stage 6
 
 ## Notes for the next session
 
-Steps 1 to 8 are built. Start at step 9.
+Steps 1 to 9 are built. Start at step 10.

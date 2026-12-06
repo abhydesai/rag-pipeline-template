@@ -13,5 +13,6 @@ the same day adds a number, as in `2026-12-04.1`.
 - The chunk store over the retrieval service and the chat model over the LLM gateway.
 - Rewriting a follow-up question and answering a question with citations or an
   abstention.
-- The evaluation: retrieval scored apart from the answers, with a scorer that can be
-  swapped. The commands are not built yet.
+- The evaluation, the settings from the environment and the commands `index`,
+  `delete`, `chat` and `evaluate`. They have not been run against the two services
+  yet.
