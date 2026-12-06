@@ -110,7 +110,7 @@ def test_a_number_that_matches_no_passage_is_removed_from_the_text() -> None:
     store = StoreWithFixedResults(
         ("The warranty is two years.", 0.9), ("It covers the motor.", 0.8)
     )
-    model = ScriptedChatModel("Two years [2] [7], for the motor [0][2].")
+    model = ScriptedChatModel("Two years [2] [7] [-1], for the motor [0][2].")
 
     answer = answer_question("How long?", [], pipeline_of(store, model, 0.5))
 
@@ -119,6 +119,20 @@ def test_a_number_that_matches_no_passage_is_removed_from_the_text() -> None:
     assert citation.marker == 2
     assert citation.source.chunk.text == "It covers the motor."
     assert answer.abstention is None
+
+
+def test_each_number_used_gives_one_citation_of_its_passage_in_number_order() -> None:
+    store = StoreWithFixedResults(
+        ("The warranty is two years.", 0.9), ("It covers the motor.", 0.8)
+    )
+    model = ScriptedChatModel("It covers the motor [2] for two years [1][2].")
+
+    answer = answer_question("How long?", [], pipeline_of(store, model, 0.5))
+
+    assert [(c.marker, c.source.chunk.text) for c in answer.citations] == [
+        (1, "The warranty is two years."),
+        (2, "It covers the motor."),
+    ]
 
 
 @pytest.mark.parametrize("reply", ["Two years.", "Two years [3]."])

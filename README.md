@@ -17,8 +17,8 @@ leaves out and where each would attach.
 
 ## Status
 
-The types, the chunker, indexing, the clients of the two services and answering a
-question are built. The evaluation, the commands and the example are not built yet.
+The types, the chunker, indexing, the clients of the two services, answering a
+question and the evaluation are built. The commands and the example are not built yet.
 `docs/SPEC.md` describes what will be built, and `docs/work/build-the-template.md` holds
 the build steps. This README gains the commands and the setup when they exist.
 

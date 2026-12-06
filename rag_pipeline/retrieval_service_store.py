@@ -52,7 +52,7 @@ class RetrievalServiceStore:
         # on. A hybrid score is a sum over ranks and does not show relevance.
         search = {"query": query, "mode": "vector", "k": k, "include_metadata": True}
         body = self._post("search", search)
-        return _read(body, lambda: [_retrieved_chunk(one) for one in body["results"]])
+        return _read(body, lambda: [_retrieved_chunk(one) for one in _list(body)])
 
     def _post(self, path: str, json: Mapping[str, Any]) -> Any:
         reply = self._send(f"/collections/{self._collection}/{path}", json)
@@ -94,6 +94,15 @@ def _read[T](body: Any, read: Callable[[], T]) -> T:
         raise RetrievalServiceError(
             f"The reply has another shape than expected: {str(body)[:200]}"
         ) from error
+
+
+def _list(body: Any) -> list[Any]:
+    # A mapping in place of the list would be iterated as no results, and the
+    # pipeline would abstain where the service has failed.
+    results = body["results"]
+    if not isinstance(results, list):
+        raise TypeError(f"Expected a list and got {type(results).__name__}.")
+    return results
 
 
 def _retrieved_chunk(result: Mapping[str, Any]) -> RetrievedChunk:

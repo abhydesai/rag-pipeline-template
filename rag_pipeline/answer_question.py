@@ -17,7 +17,7 @@ from rag_pipeline.rewrite_question import rewrite_question
 
 # A citation marker, with the white space before it, so that removing a marker does
 # not leave a gap in the sentence.
-_MARKER = re.compile(r"\s*\[(\d+)\]")
+_MARKER = re.compile(r"\s*\[(-?\d+)\]")
 
 
 def answer_question(question: str, history: Sequence[Turn], pipeline: Pipeline) -> Answer:

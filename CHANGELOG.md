@@ -12,4 +12,6 @@ the same day adds a number, as in `2026-12-04.1`.
   id.
 - The chunk store over the retrieval service and the chat model over the LLM gateway.
 - Rewriting a follow-up question and answering a question with citations or an
-  abstention. The commands are not built yet.
+  abstention.
+- The evaluation: retrieval scored apart from the answers, with a scorer that can be
+  swapped. The commands are not built yet.
