@@ -15,6 +15,29 @@ It is a template, not a finished product. It builds the least that makes the sys
 work, puts each part that differs between uses behind a swap point, and lists what it
 leaves out and where each would attach.
 
+## What it does
+
+- **Documents by id.** Documents are split into chunks and stored in a retrieval
+  service. Replacing or deleting a document by its id removes its old chunks, so the
+  answers follow the documents as they are now.
+- **Follow-up questions.** Given the earlier turns, a follow-up such as "And after five
+  years?" is rewritten into a question that stands on its own before the search.
+- **Answers with citations.** A model writes the answer from the chunks that fit the
+  question, with a numbered citation for each passage used. Each citation is checked
+  against the passages shown.
+- **Abstention.** It returns no answer, with the reason, when no chunk scores high
+  enough, when the model finds the passages do not hold the answer, or when the answer
+  cites no passage.
+- **Two services, not built here.** Search goes to the retrieval service and model calls
+  to the LLM gateway, both templates of their own.
+- **An evaluation** that measures retrieval apart from the answers, on an example
+  handbook and its questions.
+- **A command line**: `index`, `delete`, `chat` and `evaluate`.
+
+It has no search by words, no reranker and no HTTP server, and it loads only `.md` and
+`.txt` files. The full list of what is left out is in the
+["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
+
 ## Status
 
 Everything in the spec is built, and the example has been run against the two real
