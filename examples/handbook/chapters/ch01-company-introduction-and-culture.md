@@ -49,7 +49,7 @@ For workplace concerns, employees may use a manager, People Operations, SpeakUp 
 
 ### 1.5 Scope and policy ownership
 
-This is Ternvale Systems employee handbook TVS-HB-001, version 1.0, effective January 1, 2027. People Operations is the document owner, and the Chief Executive Officer is the approving role. The handbook provides a shared reference for company employment practices. Employees should read the policies relevant to their work and ask People Operations when a provision or its application is unclear.
+This is Ternvale Systems employee handbook TVS-HB-001, version 1.1, effective July 1, 2027. People Operations is the document owner, and the Chief Executive Officer is the approving role. The handbook provides a shared reference for company employment practices. Employees should read the policies relevant to their work and ask People Operations when a provision or its application is unclear.
 
 The handbook addresses employees in our United States operations. Individual policies specify which employment categories qualify for particular programs; a general statement about employees does not extend every benefit to every category. Contractors are not employees. Temporary employees and interns should also consult their written terms. Working remotely or in the field does not by itself change eligibility or remove applicable workplace responsibilities.
 
