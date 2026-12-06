@@ -17,10 +17,11 @@ leaves out and where each would attach.
 
 ## Status
 
-The types, the chunker, indexing, the clients of the two services, answering a
-question and the evaluation are built. The commands and the example are not built yet.
-`docs/SPEC.md` describes what will be built, and `docs/work/build-the-template.md` holds
-the build steps. This README gains the commands and the setup when they exist.
+Everything in the package is built: indexing, answering, the evaluation and the
+commands. The example's documents are not written yet, and nothing has been run against
+the two real services. `docs/SPEC.md` describes the project, and
+`docs/work/build-the-template.md` holds the build steps. This README gains the commands
+and the setup with the example.
 
 ## Checks
 

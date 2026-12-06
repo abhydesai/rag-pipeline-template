@@ -296,7 +296,9 @@ and not a chunk id, because chunk ids change with the chunker.
 - The retrieval scores are computed from the chunks retrieved, before the threshold and
   the model. The answer scores are computed from the answers. One run gives both.
 - `holds_required_text` accepts an answer that holds every string of the case's
-  required text, with case ignored. It is the one scorer built.
+  required text, with case ignored. It is the one scorer built. `load_eval_cases`
+  refuses a case with a relevant passage and no required text, which this scorer would
+  accept with any answer.
 - A score over no cases is `None`.
 - The report gives the two sets of scores and, per case, the highest score retrieved.
   The threshold is set from those.
@@ -344,7 +346,19 @@ def load_documents(folder: Path) -> list[Document]: ...
 | `evaluate CASES FOLDER` | Runs the cases against the pipeline and prints the report |
 
 `load_documents` reads the `.md` and `.txt` files under a folder. A document's id is
-the file's path inside the folder without its ending.
+the file's path inside the folder without its ending. Two files that give one id are
+refused.
+
+- The commands run as `python -m rag_pipeline`. They read the settings from the
+  environment and do not read `.env` themselves: `uv run --env-file .env` loads it.
+- `build_store(settings)` in `pipeline_settings.py` builds the chunk store alone.
+  `index` and `delete` use it, and `build_pipeline` builds the rest on it.
+- A request to the retrieval service waits at most 60 seconds, and one to the gateway
+  at most 120.
+- `chat` keeps a question and its answer as turns. A question that got an abstention
+  is left out of the turns.
+- A command that fails on a setting, a rejected document or either service prints the
+  error and ends with status 1.
 
 ## Rules
 

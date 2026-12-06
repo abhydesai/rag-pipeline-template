@@ -55,9 +55,9 @@ Update this section in the change that builds a part.
 
 - Built: the data types and the swap points' interfaces, the chunker, indexing,
   replacing and deleting a document by its id, the clients of the retrieval service
-  and the LLM gateway, the prompts, rewriting and answering a question, and the
-  evaluation.
-- Not built yet: the settings, the commands and the example.
+  and the LLM gateway, the prompts, rewriting and answering a question, the
+  evaluation, the settings, the loader of documents and the commands.
+- Not built yet: the example, and the run against the two real services.
 
 ## How it works
 

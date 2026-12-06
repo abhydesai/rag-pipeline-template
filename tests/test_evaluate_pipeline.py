@@ -189,6 +189,50 @@ def test_a_line_that_is_not_a_case_is_named_by_its_number(tmp_path: Path) -> Non
         load_eval_cases(path)
 
 
+def test_a_case_with_a_relevant_passage_and_no_required_text_is_refused(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "cases.jsonl"
+    case_line = {
+        "id": "a",
+        "question": "A question?",
+        "relevant": [{"document_id": "warranty", "quote": "31 months"}],
+    }
+    path.write_text(json.dumps(case_line) + "\n")
+
+    with pytest.raises(ValueError, match="line 1"):
+        load_eval_cases(path)
+
+
+def test_a_line_separator_inside_a_question_does_not_split_the_case(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "cases.jsonl"
+    case_line = {"id": "a", "question": "First line\u2028second line?"}
+    path.write_text(json.dumps(case_line, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    (loaded,) = load_eval_cases(path)
+
+    assert loaded.question == "First line\u2028second line?"
+
+
+def test_a_model_abstention_counts_as_abstained_and_not_as_stopped() -> None:
+    passage = found("repair", "A repair takes 9 days.", 0.9)
+    answer = Answer(
+        "A question?",
+        "A question?",
+        (passage,),
+        (passage,),
+        None,
+        (),
+        Abstention.ANSWER_NOT_IN_PASSAGES,
+    )
+    results = [CaseResult(case("off-topic"), answer)]
+
+    assert score_retrieval(results).stopped_at_threshold == 0
+    assert score_answers(results, holds_required_text).abstained_when_unanswerable == 1
+
+
 def test_a_run_asks_each_case_with_its_earlier_turns() -> None:
     store = InMemoryChunkStore()
     store.upsert([Chunk("warranty#0000", "warranty", 0, "the filter warranty", {})])
