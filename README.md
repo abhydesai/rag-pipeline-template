@@ -17,9 +17,10 @@ leaves out and where each would attach.
 
 ## Status
 
-The checks are set up and the pipeline is not built yet. `docs/SPEC.md` describes what
-will be built, and `docs/work/build-the-template.md` holds the build steps. This README
-gains the commands and the setup when they exist.
+The types, the chunker and indexing are built. The clients of the two services,
+answering, the evaluation and the commands are not built yet. `docs/SPEC.md` describes
+what will be built, and `docs/work/build-the-template.md` holds the build steps. This
+README gains the commands and the setup when they exist.
 
 ## Checks
 
