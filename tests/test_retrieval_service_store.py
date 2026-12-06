@@ -7,7 +7,8 @@ from typing import Any
 import httpx2
 import pytest
 
-from rag_pipeline.pipeline_types import Chunk
+from rag_pipeline.index_documents import index_document
+from rag_pipeline.pipeline_types import Chunk, Document
 from rag_pipeline.retrieval_service_store import (
     RetrievalServiceError,
     RetrievalServiceStore,
@@ -73,11 +74,20 @@ A_RESULT = {
 }
 
 
-def test_an_upsert_the_service_does_not_confirm_raises() -> None:
-    store = store_answered_by(recording([], 200, {}))
+@pytest.mark.parametrize("reply", [{}, {"upserted": 1}], ids=["no count", "one of two"])
+def test_indexing_stops_before_the_delete_when_the_upsert_is_not_confirmed(
+    reply: dict[str, int],
+) -> None:
+    requests: list[httpx2.Request] = []
+    store = store_answered_by(recording(requests, 200, reply))
+    document = Document("guide", "a|b", {})
 
     with pytest.raises(RetrievalServiceError):
-        store.upsert([a_chunk(0)])
+        index_document(document, lambda text: text.split("|"), store)
+
+    assert [request.url.path for request in requests] == [
+        "/collections/handbook/documents"
+    ]
 
 
 def test_a_search_is_a_vector_search_with_metadata_and_no_filter() -> None:
@@ -132,6 +142,7 @@ def time_out(request: httpx2.Request) -> httpx2.Response:
         recording([], 200, ["a list"]),
         recording([], 200, {"results": [{**A_RESULT, "text": None}]}),
         recording([], 200, {"results": [{**A_RESULT, "id": None}]}),
+        recording([], 200, {"results": {}}),
     ],
     ids=[
         "not a success",
@@ -141,6 +152,7 @@ def time_out(request: httpx2.Request) -> httpx2.Response:
         "a list",
         "null text",
         "null id",
+        "results not a list",
     ],
 )
 def test_a_reply_that_cannot_be_used_raises_and_no_result_is_returned(
