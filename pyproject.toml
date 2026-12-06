@@ -7,6 +7,8 @@ readme = "README.md"
 license = "MIT"
 dependencies = [
     "chonkie>=1.7.0",
+    "httpx2>=2.18.0",
+    "openai>=3.65.0",
 ]
 
 [dependency-groups]

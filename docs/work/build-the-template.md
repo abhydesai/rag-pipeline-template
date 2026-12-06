@@ -34,9 +34,9 @@ Stage 2
 
 Stage 3
 
-- [ ] 4. `retrieval_service_store.py`. Proof: rules 15 and 17, with a transport that
+- [x] 4. `retrieval_service_store.py`. Proof: rules 15 and 17, with a transport that
       answers from a script in the test.
-- [ ] 5. `gateway_chat_model.py`. Proof: rules 15 and 16, with the OpenAI SDK given
+- [x] 5. `gateway_chat_model.py`. Proof: rules 15 and 16, with the OpenAI SDK given
       such a transport.
 
 Stage 4
@@ -72,4 +72,4 @@ Stage 6
 
 ## Notes for the next session
 
-Steps 1 to 3 are built. Start at step 4.
+Steps 1 to 5 are built. Start at step 6.

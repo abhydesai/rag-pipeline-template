@@ -51,7 +51,13 @@ built choice that someone starting from the template is likely to replace.
 
 ## What is built
 
-Nothing is built yet. Update this section in the change that builds a part.
+Update this section in the change that builds a part.
+
+- Built: the data types and the swap points' interfaces, the chunker, indexing,
+  replacing and deleting a document by its id, and the clients of the retrieval
+  service and the LLM gateway.
+- Not built yet: rewriting and answering a question, the evaluation, the settings and
+  the commands.
 
 ## How it works
 
