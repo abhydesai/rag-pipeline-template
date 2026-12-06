@@ -66,8 +66,9 @@ files of `chapters/` each time it runs, so a chapter the handbook drops leaves n
 | A question on a topic, without the detail in the handbook | 3 |
 
 Each case that the handbook answers names the chapter's document id and a quote from
-the paragraph that holds the fact, and the text the answer must hold. A case the
-handbook cannot answer names neither.
+the paragraph that holds the fact, and the text the answer must hold. Where the
+handbook states the fact in more than one section, the case names each of them. A case
+the handbook cannot answer names neither.
 
 ## The walkthrough
 
