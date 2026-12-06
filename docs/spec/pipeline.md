@@ -137,8 +137,10 @@ def delete_document(document_id: str, store: ChunkStore) -> bool: ...
 ```
 
 - `split_into_chunks` calls Chonkie's recursive chunker, which splits at paragraphs,
-  then at sentences, and packs the pieces up to the chunk size without overlap. The
-  chunker's options are checked against the installed package in build step 2.
+  then at sentences, and packs the pieces up to the chunk size without overlap. It is
+  given the `character` tokenizer, so the chunk size is a count of characters, and its
+  default rules. Each chunk has the white space at its ends removed, and a chunk of
+  white space alone is dropped.
 - The chunker returns texts, and `index_document` gives them their ids. A chunker that
   someone swaps in therefore cannot break the id scheme that deletion relies on.
 - `index_document` rejects a document before any call to the store, then sends one

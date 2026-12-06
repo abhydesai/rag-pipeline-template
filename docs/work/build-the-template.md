@@ -26,10 +26,10 @@ Stage 1
 
 Stage 2
 
-- [ ] 2. `pipeline_types.py` and `split_into_chunks.py`. Chonkie's recursive chunker is
+- [x] 2. `pipeline_types.py` and `split_into_chunks.py`. Chonkie's recursive chunker is
       read in the installed package first, and its options are set from what it has.
       Proof: rule 1.
-- [ ] 3. `index_documents.py`, with the in-memory chunk store in `tests/`. Proof: rules
+- [x] 3. `index_documents.py`, with the in-memory chunk store in `tests/`. Proof: rules
       2 to 7.
 
 Stage 3
@@ -72,4 +72,4 @@ Stage 6
 
 ## Notes for the next session
 
-Step 1 is built. Start at step 2.
+Steps 1 to 3 are built. Start at step 4.
