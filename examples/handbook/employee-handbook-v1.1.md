@@ -145,7 +145,7 @@ For workplace concerns, employees may use a manager, People Operations, SpeakUp 
 
 ### 1.5 Scope and policy ownership
 
-This is Ternvale Systems employee handbook TVS-HB-001, version 1.0, effective January 1, 2027. People Operations is the document owner, and the Chief Executive Officer is the approving role. The handbook provides a shared reference for company employment practices. Employees should read the policies relevant to their work and ask People Operations when a provision or its application is unclear.
+This is Ternvale Systems employee handbook TVS-HB-001, version 1.1, effective July 1, 2027. People Operations is the document owner, and the Chief Executive Officer is the approving role. The handbook provides a shared reference for company employment practices. Employees should read the policies relevant to their work and ask People Operations when a provision or its application is unclear.
 
 The handbook addresses employees in our United States operations. Individual policies specify which employment categories qualify for particular programs; a general statement about employees does not extend every benefit to every category. Contractors are not employees. Temporary employees and interns should also consult their written terms. Working remotely or in the field does not by itself change eligibility or remove applicable workplace responsibilities.
 
@@ -1019,7 +1019,7 @@ Employment verification requests should be directed to People Operations at peop
 
 ### 13.1 Receipt and understanding
 
-I acknowledge receipt of the Ternvale Systems employee handbook, document TVS-HB-001, version 1.0, effective January 1, 2027. I have read the handbook and understand that it describes company policies, workplace responsibilities and the routes available for questions, assistance and reporting concerns.
+I acknowledge receipt of the Ternvale Systems employee handbook, document TVS-HB-001, version 1.1, effective July 1, 2027. I have read the handbook and understand that it describes company policies, workplace responsibilities and the routes available for questions, assistance and reporting concerns.
 
 I understand that I am responsible for following applicable company policies and seeking clarification when a requirement is unclear. I may contact People Operations at people@ternvale.example for help understanding the handbook. Questions and concerns may also be raised through the appropriate reporting routes described in the handbook; I am not required to report only through my manager.
 

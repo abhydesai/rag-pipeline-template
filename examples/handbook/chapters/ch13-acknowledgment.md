@@ -9,7 +9,7 @@ source: TVS-HB-001
 
 ### 13.1 Receipt and understanding
 
-I acknowledge receipt of the Ternvale Systems employee handbook, document TVS-HB-001, version 1.0, effective January 1, 2027. I have read the handbook and understand that it describes company policies, workplace responsibilities and the routes available for questions, assistance and reporting concerns.
+I acknowledge receipt of the Ternvale Systems employee handbook, document TVS-HB-001, version 1.1, effective July 1, 2027. I have read the handbook and understand that it describes company policies, workplace responsibilities and the routes available for questions, assistance and reporting concerns.
 
 I understand that I am responsible for following applicable company policies and seeking clarification when a requirement is unclear. I may contact People Operations at people@ternvale.example for help understanding the handbook. Questions and concerns may also be raised through the appropriate reporting routes described in the handbook; I am not required to report only through my manager.
 
