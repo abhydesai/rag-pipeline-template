@@ -1,0 +1,387 @@
+# Pipeline
+
+The Python code of the project: the modules, the types, the functions and the rules the
+tests check. `docs/SPEC.md` is the overview.
+
+The tests run with neither service running and without a key. They use an in-memory
+chunk store and a chat model that answers from a script, both in `tests/`, and give the
+two clients an HTTP transport that answers from a script written in the test. No test
+opens a connection.
+
+## Modules
+
+The package is `rag_pipeline`.
+
+| Module | What it holds |
+|---|---|
+| `pipeline_types.py` | The data types and the swap points' interfaces |
+| `split_into_chunks.py` | The chunker, built on Chonkie's recursive chunker |
+| `index_documents.py` | Indexing, replacing and deleting a document by its id. The only module that holds the chunk id scheme |
+| `retrieval_service_store.py` | The chunk store over the retrieval service's HTTP interface |
+| `gateway_chat_model.py` | The chat model over the LLM gateway, through the OpenAI SDK |
+| `prompts.py` | The rewrite instructions and the answer instructions, as data |
+| `rewrite_question.py` | A follow-up and the earlier turns into a standalone question |
+| `answer_question.py` | The path of one question: rewrite, retrieve, threshold, generate, check |
+| `evaluate_pipeline.py` | The evaluation: the cases, the run, the two sets of scores and the scorer |
+| `load_documents.py` | The `.md` and `.txt` files of a folder as documents |
+| `pipeline_settings.py` | The settings read from the environment, and the pipeline built from them |
+| `command_line.py` | `index`, `delete`, `chat` and `evaluate` as commands |
+
+## Types and swap points
+
+```python
+@dataclass(frozen=True)
+class Document:
+    id: str                       # not empty, and holds no "#"
+    text: str
+    metadata: Mapping[str, str]   # may not use "document_id" or "chunk_index"
+
+
+@dataclass(frozen=True)
+class Chunk:
+    id: str                       # f"{document_id}#{index:04d}"
+    document_id: str
+    index: int
+    text: str
+    metadata: Mapping[str, str | int]
+
+
+@dataclass(frozen=True)
+class RetrievedChunk:
+    chunk: Chunk
+    score: float
+
+
+@dataclass(frozen=True)
+class Turn:
+    role: Literal["user", "assistant"]
+    text: str
+
+
+@dataclass(frozen=True)
+class ChatMessage:
+    role: Literal["system", "user", "assistant"]
+    content: str
+
+
+@dataclass(frozen=True)
+class Citation:
+    marker: int                   # the n of "[n]" in the answer's text
+    source: RetrievedChunk
+
+
+class Abstention(StrEnum):
+    NO_PASSAGE_ABOVE_THRESHOLD = "no_passage_above_threshold"
+    ANSWER_NOT_IN_PASSAGES = "answer_not_in_passages"
+    NO_VALID_CITATION = "no_valid_citation"
+
+
+@dataclass(frozen=True)
+class Answer:
+    question: str
+    standalone_question: str
+    retrieved: tuple[RetrievedChunk, ...]   # the top k, as the store returned them
+    passages: tuple[RetrievedChunk, ...]    # those with a score of at least min_score
+    text: str | None                        # None when the pipeline abstained
+    citations: tuple[Citation, ...]
+    abstention: Abstention | None
+
+
+@dataclass(frozen=True)
+class Prompts:
+    rewrite_instructions: str
+    answer_instructions: str
+
+
+class Chunker(Protocol):
+    def __call__(self, text: str) -> list[str]: ...
+
+
+class ChunkStore(Protocol):
+    def upsert(self, chunks: Sequence[Chunk]) -> None: ...
+    def delete(self, chunk_ids: Sequence[str]) -> int: ...
+    def search(self, query: str, k: int) -> list[RetrievedChunk]: ...
+
+
+class ChatModel(Protocol):
+    def complete(self, messages: Sequence[ChatMessage]) -> str: ...
+
+
+@dataclass(frozen=True)
+class Pipeline:
+    store: ChunkStore
+    model: ChatModel
+    prompts: Prompts
+    top_k: int
+    min_score: float
+```
+
+`Chunker`, `ChunkStore` and `ChatModel` are the interfaces of three swap points.
+`Prompts` is data. The answer scorer is with the evaluation below.
+
+## Chunking and indexing
+
+```python
+def split_into_chunks(text: str, max_characters: int = 1200) -> list[str]: ...
+
+MAX_CHUNKS_PER_DOCUMENT = 1000
+
+class DocumentRejected(ValueError): ...
+
+def chunk_id(document_id: str, index: int) -> str: ...
+def index_document(document: Document, chunker: Chunker, store: ChunkStore) -> int: ...
+def delete_document(document_id: str, store: ChunkStore) -> bool: ...
+```
+
+- `split_into_chunks` calls Chonkie's recursive chunker, which splits at paragraphs,
+  then at sentences, and packs the pieces up to the chunk size without overlap. The
+  chunker's options are checked against the installed package in build step 2.
+- The chunker returns texts, and `index_document` gives them their ids. A chunker that
+  someone swaps in therefore cannot break the id scheme that deletion relies on.
+- `index_document` rejects a document before any call to the store, then sends one
+  upsert of every chunk, then one delete of the ids from the new chunk count up to
+  position 999. It returns the number of chunks written.
+- The upsert comes first. If it fails, the earlier version is still whole. If the
+  delete fails, running `index_document` again repairs it.
+- `delete_document` sends one delete of the 1,000 possible ids and returns whether any
+  chunk existed.
+- A document is indexed by one writer at a time. Two writers on one collection at once
+  are not built.
+
+## The two clients
+
+```python
+class RetrievalServiceError(RuntimeError): ...
+
+class RetrievalServiceStore:      # a ChunkStore
+    def __init__(self, http: httpx2.Client, collection: str) -> None: ...
+    def create_collection_if_absent(self) -> None: ...
+    def upsert(self, chunks: Sequence[Chunk]) -> None: ...
+    def delete(self, chunk_ids: Sequence[str]) -> int: ...
+    def search(self, query: str, k: int) -> list[RetrievedChunk]: ...
+
+
+class GatewayError(RuntimeError): ...
+
+class GatewayChatModel:           # a ChatModel
+    def __init__(self, client: OpenAI, model: str) -> None: ...
+    def complete(self, messages: Sequence[ChatMessage]) -> str: ...
+```
+
+- A chunk is one document of the retrieval service: its `id` is the chunk's id, its
+  `text` the chunk's text, and its `metadata` the document's metadata with
+  `document_id` and `chunk_index` added.
+- A search sends the query, `mode` as `vector`, `k`, and `include_metadata` as true,
+  with no filter. The service's guards on numbers and names stay at the service's own
+  defaults.
+- `GatewayChatModel` sends `model`, `messages` and a `temperature` of 0, and no other
+  field, because the gateway refuses a field it does not support. The SDK's own
+  retries are set to zero. It returns the content of the first choice.
+- The gateway's key is sent in the `Authorization` header by the SDK.
+- A reply that is not a success, a timeout or a body of another shape raises
+  `RetrievalServiceError` or `GatewayError`.
+
+## Rewriting and answering
+
+```python
+def rewrite_question(
+    question: str, history: Sequence[Turn], model: ChatModel, prompts: Prompts
+) -> str: ...
+
+NOT_IN_PASSAGES = "NOT_IN_PASSAGES"
+
+def answer_question(
+    question: str, history: Sequence[Turn], pipeline: Pipeline
+) -> Answer: ...
+```
+
+- `rewrite_question` returns the question as it is when the history is empty, and
+  makes no model call. With a history it sends the rewrite instructions, the turns and
+  the question in one call. An empty reply falls back to the question as it is.
+- The answer call sends the answer instructions, the passages numbered `[1]` to `[n]`
+  and the standalone question. The instructions say to answer only from the passages,
+  to put the number of a passage after each statement taken from it, and to reply with
+  `NOT_IN_PASSAGES` alone when the passages do not hold the answer.
+- The answer's format comes from the prompt. The gateway refuses a request that asks
+  for JSON output.
+
+## The evaluation
+
+```python
+@dataclass(frozen=True)
+class RelevantPassage:
+    document_id: str
+    quote: str                    # a short phrase copied from one paragraph
+
+
+@dataclass(frozen=True)
+class EvalCase:
+    id: str
+    question: str
+    history: tuple[Turn, ...]
+    relevant: tuple[RelevantPassage, ...]   # empty means the pipeline must abstain
+    required_text: tuple[str, ...]
+
+
+class AnswerScorer(Protocol):
+    def __call__(self, answer_text: str, case: EvalCase) -> bool: ...
+
+
+def holds_required_text(answer_text: str, case: EvalCase) -> bool: ...
+
+
+@dataclass(frozen=True)
+class CaseResult:
+    case: EvalCase
+    answer: Answer
+
+
+@dataclass(frozen=True)
+class RetrievalScores:
+    recall_at_k: float | None
+    mean_reciprocal_rank: float | None
+    stopped_at_threshold: float | None
+
+
+@dataclass(frozen=True)
+class AnswerScores:
+    answered_when_answerable: float | None
+    abstained_when_unanswerable: float | None
+    answer_correct: float | None
+    citation_correct: float | None
+
+
+def load_eval_cases(path: Path) -> list[EvalCase]: ...
+def quotes_not_in_documents(
+    cases: Sequence[EvalCase], documents: Sequence[Document]
+) -> list[str]: ...
+def run_cases(cases: Sequence[EvalCase], pipeline: Pipeline) -> list[CaseResult]: ...
+def score_retrieval(results: Sequence[CaseResult]) -> RetrievalScores: ...
+def score_answers(
+    results: Sequence[CaseResult], scorer: AnswerScorer
+) -> AnswerScores: ...
+def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str: ...
+```
+
+A case is answerable when it has at least one relevant passage. A chunk matches a
+relevant passage when their document ids are equal and the chunk's text holds the
+quote, with case and runs of white space ignored. A document id with a quote is used,
+and not a chunk id, because chunk ids change with the chunker.
+
+| Score | Over | What it is |
+|---|---|---|
+| `recall_at_k` | Answerable cases | The mean share of a case's relevant passages matched by a chunk among the top k retrieved |
+| `mean_reciprocal_rank` | Answerable cases | The mean of 1 / rank of the first matching chunk among the top k, or 0 when there is none |
+| `stopped_at_threshold` | Unanswerable cases | The share with no passage over the threshold |
+| `answered_when_answerable` | Answerable cases | The share that got an answer |
+| `abstained_when_unanswerable` | Unanswerable cases | The share that got an abstention |
+| `answer_correct` | Answerable cases | The share the scorer accepts. An abstention counts as wrong |
+| `citation_correct` | Answerable cases that got an answer | The share with at least one citation that matches a relevant passage |
+
+- The retrieval scores are computed from the chunks retrieved, before the threshold and
+  the model. The answer scores are computed from the answers. One run gives both.
+- `holds_required_text` accepts an answer that holds every string of the case's
+  required text, with case ignored. It is the one scorer built.
+- A score over no cases is `None`.
+- The report gives the two sets of scores and, per case, the highest score retrieved.
+  The threshold is set from those.
+- `quotes_not_in_documents` names each case with a quote that is not in its document.
+  The `evaluate` command runs it first and stops when it names any, so a set of cases
+  that no longer fits the documents cannot give scores of zero unnoticed.
+
+## Settings and commands
+
+```python
+@dataclass(frozen=True)
+class Settings:
+    retrieval_url: str
+    collection: str
+    gateway_url: str
+    gateway_key: str
+    model: str
+    min_score: float              # required, with no default
+    top_k: int                    # 1 to 100, and 5 when not given
+
+class SettingsError(ValueError): ...
+
+def load_settings(environ: Mapping[str, str]) -> Settings: ...
+def build_pipeline(settings: Settings) -> Pipeline: ...
+def load_documents(folder: Path) -> list[Document]: ...
+```
+
+| Variable | What it is |
+|---|---|
+| `RAG_RETRIEVAL_URL` | The address of the retrieval service |
+| `RAG_COLLECTION` | The collection the chunks are kept in |
+| `RAG_GATEWAY_URL` | The address of the LLM gateway |
+| `RAG_GATEWAY_KEY` | The caller's key at the gateway |
+| `RAG_MODEL` | The model name the gateway routes |
+| `RAG_MIN_SCORE` | The score threshold |
+| `RAG_TOP_K` | How many chunks are retrieved |
+
+| Command | What it does |
+|---|---|
+| `index FOLDER` | Creates the collection when it is absent, and indexes every document of the folder |
+| `delete ID` | Deletes one document |
+| `chat` | Reads questions from the terminal and keeps the turns in memory for the follow-ups |
+| `evaluate CASES FOLDER` | Runs the cases against the pipeline and prints the report |
+
+`load_documents` reads the `.md` and `.txt` files under a folder. A document's id is
+the file's path inside the folder without its ending.
+
+## Rules
+
+Each rule is checked by one or more tests.
+
+1. Every chunk is at most `max_characters` long, the chunks are in the document's
+   order, and together they hold every character of the document that is not white
+   space.
+2. Chunk ids are `<document id>#<position>` with the position as four digits, in
+   order from 0, and each chunk's metadata holds `document_id` and `chunk_index`.
+3. A document with an empty id, a `#` in its id, a reserved metadata key, no chunks or
+   more than 1,000 chunks is rejected with `DocumentRejected` before any call to the
+   store.
+4. After a document is indexed again with fewer chunks, the store holds exactly the
+   new chunks of that document, and the other documents are unchanged.
+5. Indexing the same document twice leaves the store's contents the same.
+6. `delete_document` removes every chunk of that document and no other, returns true
+   when any existed, and returns false for an id the store does not hold.
+7. No upsert holds more than 1,000 documents and no delete more than 1,000 ids.
+8. With no chunk at or above `min_score`, the answer is `no_passage_above_threshold`
+   and the model gets no answer call. A score equal to `min_score` clears it.
+9. The answer call holds only the chunks that cleared the threshold and the standalone
+   question, and no text of the history.
+10. A reply that holds `NOT_IN_PASSAGES` gives `answer_not_in_passages`.
+11. Every citation points at a passage that was shown. A number outside 1 to n is
+    removed from the text. A reply with no valid number gives `no_valid_citation`.
+12. An answer that was given has text, at least one citation and no abstention. An
+    abstention has no text and no citations.
+13. With an empty history the model gets no rewrite call and the standalone question
+    is the question. With a history the search uses the rewriter's output. An empty
+    rewrite falls back to the question.
+14. On the in-memory store, from start to end: a question is answered with a citation
+    of the first version; after the document is replaced the same question cites the
+    second version's text only; after the document is deleted it abstains.
+15. A reply that is not a success, a timeout or a body of another shape from either
+    service raises `RetrievalServiceError` or `GatewayError`, and no answer is
+    returned.
+16. The request to the gateway holds `model`, `messages` and `temperature` and no
+    other field, and its messages have text contents.
+17. The store's requests use the paths and bodies of the retrieval service, and a
+    search sends the mode `vector`, `k`, `include_metadata` as true and no filter.
+18. `load_settings` fails and names the variable when a required one is missing, when
+    `RAG_MIN_SCORE` is not a number, or when `RAG_TOP_K` is outside 1 to 100.
+19. The scores equal values worked by hand on made-up results. Changing only the
+    answers' texts leaves the retrieval scores unchanged. An abstention on an
+    answerable case counts against `answer_correct`.
+20. The retrieval scores use every chunk retrieved, including those below the
+    threshold and those of a case that abstained.
+21. `score_answers` with another scorer gives that scorer's result for
+    `answer_correct` and leaves the other scores unchanged.
+22. `quotes_not_in_documents` names each case with a quote that is not in its
+    document.
+23. `load_documents` gives ids as paths inside the folder without the ending, and
+    skips files of other kinds.
+24. No module of the package holds a word of the example, such as "handbook",
+    "employee" or "vacation".
+25. No test opens a connection.

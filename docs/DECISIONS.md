@@ -1,0 +1,115 @@
+# Decisions
+
+A dated log of decisions about this repo: what was chosen, and what was turned down or not
+built.
+
+## Keeping this log
+
+- Add an entry when the user decides for or against something that someone might later
+  question or redo, for example a feature that was considered and not built. Leave out
+  routine implementation detail.
+- Add new entries at the end. Don't edit old entries. To reverse a decision, add a new
+  entry that names the one it replaces.
+- Before proposing a new approach or feature, search this file for an earlier decision on
+  it.
+- When this file gets long, move the older entries to `docs/decisions/` and link to them
+  from here.
+
+## Entry format
+
+```markdown
+### YYYY-MM-DD: the decision in one sentence
+
+- Why: the reason, in a sentence or two.
+- Rejected or not built: what was turned down, and why.
+```
+
+## Log
+
+### 2026-12-05: the main idea is grounded question answering
+
+- Why: the owner chose it. Retrieval, generation and abstention are the parts, and the
+  capability they serve is that an answer comes from the documents, cites its passages
+  and is declined when the passages do not hold it.
+- Rejected or not built: "retrieval, generation and abstention" as the statement of the
+  main idea.
+
+### 2026-12-05: the first version is multi-turn, with a rewrite of the follow-up
+
+- Why: the owner chose it. A person asks follow-up questions, and "And after five
+  years?" searched as written finds nothing useful. The caller sends the earlier turns,
+  and one model call rewrites the follow-up before the search.
+- Rejected or not built: a single-turn first version with a named place for the
+  rewrite, which every draft spec proposed. Also a store of conversations in the
+  pipeline: the caller keeps them.
+
+### 2026-12-05: the example is a made-up company's employee handbook of about 50 pages
+
+- Why: the owner chose it. It is written once with a language model and kept in the
+  repo, and its facts can be set so that a cited answer, a follow-up, an abstention and
+  a replaced document all show.
+- Rejected or not built: a public data set of multi-turn questions over documents, and
+  a slice of a public handbook with questions written for it.
+
+### 2026-12-05: the pipeline is plain functions, with Chonkie for chunking and the OpenAI SDK for the gateway
+
+- Why: the owner chose it. The pipeline is what the template teaches, and a framework
+  would hide its steps behind the framework's own classes. Where a small library does
+  one piece, the library is used.
+- Rejected or not built: LangChain, which the owner called bloated. LlamaIndex and
+  Haystack, which would each need an adapter for the two services and would then only
+  run five steps in order. `langchain-text-splitters`, which installs
+  `langchain-core`. A chunker and an HTTP client for the gateway written by hand, which
+  every draft spec had.
+
+### 2026-12-05: the evaluation scores an answer by required text, behind a scorer that can be swapped
+
+- Why: the owner chose it. The check needs no package, gives the same result on every
+  run and runs in CI. The scorer is one interface, so whatever says an answer is
+  correct can replace it.
+- Rejected or not built: an entailment model, because it installs PyTorch. A model as
+  judge through the gateway, which costs a call per question and varies between runs.
+  Ragas, which the owner called bloated.
+
+### 2026-12-05: the pipeline calls the retrieval service and the LLM gateway, and holds no search or provider code
+
+- Why: where a production team uses an existing service, the template uses it too.
+  Both services exist as templates. Left to the agent.
+- Rejected or not built: a small vector table of the pipeline's own, with the
+  retrieval service as a swap, which one draft spec had.
+
+### 2026-12-05: the search is in vector mode, and the threshold has no default
+
+- Why: the retrieval service's hybrid score is a sum of 1 / (60 + rank), so the first
+  result scores about the same whatever its relevance, and a threshold on it stops
+  nothing. A vector score is 1 minus the cosine distance. The threshold depends on the
+  embedding model, so it is set from the scores the evaluation prints. Left to the
+  agent.
+- Rejected or not built: hybrid search as the default, which two draft specs had, and
+  a fixed threshold of 0.35, which one had.
+
+### 2026-12-05: the chunks of an earlier version are removed by deleting a fixed range of ids
+
+- Why: the retrieval service deletes by a list of ids and not by a filter. Chunk ids
+  are the document's id and a position, so the ids an earlier version may have used are
+  known without a record of them, up to a cap of 1,000 chunks per document. The upsert
+  comes first, so a failure leaves the earlier version whole. Left to the agent.
+- Rejected or not built: a local record of chunk ids per document, which is a second
+  store that can differ from the service. Finding the chunks by a filtered search and
+  then deleting them before the upsert, which loses the document when the upsert fails.
+
+### 2026-12-05: the model writes the answer, with numbered citations and three places to abstain
+
+- Why: an answer may need two passages, which an answer made of quotes cannot give. A
+  threshold alone passes a passage that is on the topic and lacks the fact, so the
+  model may decline. An answer that cites no passage shown cannot be said to come from
+  the documents, so it is withheld. The gateway refuses a request for JSON output, so
+  the citations are `[n]` in the text. Left to the agent.
+- Rejected or not built: an answer of exact quotes only, which one draft spec had. A
+  check that each cited passage supports its claim, which no draft spec built.
+
+### 2026-12-05: the earlier turns go to the rewrite only
+
+- Why: with the turns in the answer call, an earlier answer could act as a source
+  beside the passages. Left to the agent.
+- Rejected or not built: the conversation in the answer call.

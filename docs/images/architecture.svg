@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 700" width="1040" height="700"
+     role="img" aria-labelledby="title desc">
+  <title id="title">The indexing path and the question path through the pipeline, the
+    retrieval service and the LLM gateway</title>
+  <desc id="desc">Two paths. Indexing or replacing a document: the documents go through
+    the chunker to the index step, which writes the chunks to the retrieval service with
+    one upsert and then deletes what is left of an earlier version. Answering a
+    question: a question and the earlier turns are rewritten into a standalone question
+    by a call to the LLM gateway, the retrieval service is searched for the top k
+    chunks, the chunks under the score threshold are dropped, the gateway is called to
+    write an answer from the numbered passages, and the citations are checked against
+    the passages shown. The result is an answer with citations or an abstention. The
+    documents, the chunker, the chunk store and the chat model are swap points.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
+            markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2937"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+             fill: #111827; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .row { font-size: 13px; font-weight: 600; }
+      .name { font-size: 14px; font-weight: 600; text-anchor: middle; }
+      .what { font-size: 12px; fill: #4b5563; text-anchor: middle; }
+      .function { font-size: 10.5px; fill: #111827; text-anchor: middle; }
+      .box { fill: #ffffff; stroke: #1f2937; stroke-width: 1.5; }
+      .outside { fill: #f9fafb; stroke: #1f2937; stroke-width: 1.5;
+                 stroke-dasharray: 6 4; }
+      .flow { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+      .swap { fill: #eef2ff; stroke: #6366f1; stroke-width: 1.2; }
+      .swap-name { font-size: 11px; fill: #3730a3; text-anchor: middle; }
+      .swap-link { stroke: #6366f1; stroke-width: 1.2; stroke-dasharray: 3 3; }
+      .note { font-size: 11px; fill: #4b5563; }
+      .abstain { font-size: 11px; fill: #9a3412; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect width="1040" height="700" fill="#ffffff"/>
+
+  <!-- Indexing or replacing a document -->
+  <text class="row" x="30" y="40">Indexing or replacing a document</text>
+
+  <rect class="box" x="30" y="60" width="180" height="76" rx="6"/>
+  <text class="name" x="120" y="84">Documents</text>
+  <text class="what" x="120" y="103">each with its own id</text>
+  <text class="function mono" x="120" y="122">load_documents.py</text>
+
+  <rect class="box" x="230" y="60" width="180" height="76" rx="6"/>
+  <text class="name" x="320" y="84">Chunker</text>
+  <text class="what" x="320" y="103">paragraphs, then sentences</text>
+  <text class="function mono" x="320" y="122">split_into_chunks.py</text>
+
+  <rect class="box" x="430" y="60" width="180" height="76" rx="6"/>
+  <text class="name" x="520" y="84">Index</text>
+  <text class="what" x="520" y="103">upsert, then delete the tail</text>
+  <text class="function mono" x="520" y="122">index_documents.py</text>
+
+  <line class="flow" x1="210" y1="98" x2="228" y2="98" marker-end="url(#arrow)"/>
+  <line class="flow" x1="410" y1="98" x2="428" y2="98" marker-end="url(#arrow)"/>
+
+  <line class="swap-link" x1="120" y1="136" x2="120" y2="150"/>
+  <rect class="swap" x="30" y="150" width="180" height="30" rx="4"/>
+  <text class="swap-name" x="120" y="169">swap point: the documents</text>
+  <line class="swap-link" x1="320" y1="136" x2="320" y2="150"/>
+  <rect class="swap" x="230" y="150" width="180" height="30" rx="4"/>
+  <text class="swap-name" x="320" y="169">swap point: the chunker</text>
+
+  <!-- The retrieval service, between the two paths -->
+  <rect class="outside" x="230" y="220" width="380" height="80" rx="8"/>
+  <text class="name" x="420" y="250">Retrieval service</text>
+  <text class="what" x="420" y="270">embeds, stores and searches the chunks</text>
+  <text class="function mono" x="420" y="288">its own process, over HTTP</text>
+  <line class="flow" x1="520" y1="136" x2="520" y2="218" marker-end="url(#arrow)"/>
+  <text class="note" x="528" y="200">chunks</text>
+
+  <line class="swap-link" x1="610" y1="260" x2="640" y2="260"/>
+  <rect class="swap" x="640" y="245" width="180" height="30" rx="4"/>
+  <text class="swap-name" x="730" y="264">swap point: the chunk store</text>
+
+  <!-- Answering a question -->
+  <text class="row" x="30" y="352">Answering a question</text>
+  <text class="note" x="30" y="372">a question and the earlier turns</text>
+  <line class="flow" x1="120" y1="380" x2="120" y2="408" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="30" y="410" width="180" height="76" rx="6"/>
+  <text class="name" x="120" y="434">Rewrite</text>
+  <text class="what" x="120" y="453">only with earlier turns</text>
+  <text class="function mono" x="120" y="472">rewrite_question.py</text>
+
+  <rect class="box" x="230" y="410" width="180" height="76" rx="6"/>
+  <text class="name" x="320" y="434">Retrieve</text>
+  <text class="what" x="320" y="453">top k, in vector mode</text>
+  <text class="function mono" x="320" y="472">retrieval_service_store.py</text>
+
+  <rect class="box" x="430" y="410" width="180" height="76" rx="6"/>
+  <text class="name" x="520" y="434">Threshold</text>
+  <text class="what" x="520" y="453">score at least min_score</text>
+  <text class="function mono" x="520" y="472">answer_question.py</text>
+
+  <rect class="box" x="630" y="410" width="180" height="76" rx="6"/>
+  <text class="name" x="720" y="434">Generate</text>
+  <text class="what" x="720" y="453">passages numbered [1] to [n]</text>
+  <text class="function mono" x="720" y="472">gateway_chat_model.py</text>
+
+  <rect class="box" x="830" y="410" width="180" height="76" rx="6"/>
+  <text class="name" x="920" y="434">Check</text>
+  <text class="what" x="920" y="453">citations match passages</text>
+  <text class="function mono" x="920" y="472">answer_question.py</text>
+
+  <line class="flow" x1="210" y1="448" x2="228" y2="448" marker-end="url(#arrow)"/>
+  <line class="flow" x1="410" y1="448" x2="428" y2="448" marker-end="url(#arrow)"/>
+  <line class="flow" x1="610" y1="448" x2="628" y2="448" marker-end="url(#arrow)"/>
+  <line class="flow" x1="810" y1="448" x2="828" y2="448" marker-end="url(#arrow)"/>
+
+  <line class="flow" x1="320" y1="408" x2="320" y2="302" marker-start="url(#arrow)"
+        marker-end="url(#arrow)"/>
+  <text class="note" x="328" y="360">search</text>
+
+  <!-- Where the pipeline abstains -->
+  <text class="abstain" x="520" y="506">abstains: no chunk clears it</text>
+  <text class="abstain" x="920" y="506">abstains: the model declines,</text>
+  <text class="abstain" x="920" y="520">or no citation is valid</text>
+
+  <!-- The LLM gateway, under the question path -->
+  <rect class="outside" x="30" y="580" width="780" height="64" rx="8"/>
+  <text class="name" x="420" y="606">LLM gateway</text>
+  <text class="what" x="420" y="626">routes each chat request to a model provider; its own process, over HTTP</text>
+  <line class="flow" x1="120" y1="486" x2="120" y2="578" marker-start="url(#arrow)"
+        marker-end="url(#arrow)"/>
+  <text class="note" x="128" y="548">one call</text>
+  <line class="flow" x1="720" y1="486" x2="720" y2="578" marker-start="url(#arrow)"
+        marker-end="url(#arrow)"/>
+  <text class="note" x="728" y="548">one call</text>
+
+  <line class="swap-link" x1="420" y1="644" x2="420" y2="658"/>
+  <rect class="swap" x="330" y="658" width="180" height="30" rx="4"/>
+  <text class="swap-name" x="420" y="677">swap point: the chat model</text>
+
+  <!-- The result -->
+  <line class="flow" x1="920" y1="530" x2="920" y2="590" marker-end="url(#arrow)"/>
+  <text class="note" x="920" y="608" text-anchor="middle">an answer with citations,</text>
+  <text class="note" x="920" y="622" text-anchor="middle">or an abstention</text>
+</svg>
