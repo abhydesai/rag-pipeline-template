@@ -57,7 +57,7 @@ Stage 6
       and HTML comments; `split_at_headings.py` cuts at headings, with the heading path
       at the start of each chunk and the section in its metadata; `chat` cites the
       section. Proof: rules 2, 23 and 26 to 29.
-- [ ] 10b. The handbook and the evaluation's cases, as
+- [ ] 10b. The handbook, its chapter files and the evaluation's cases, as
       `docs/spec/example-handbook.md` describes. Proof: `quotes_not_in_documents`
       names no case, and `npm run check` still passes with the secret scan.
 - [ ] 11. The run against the two real services, by hand. It makes paid model calls,
@@ -74,8 +74,6 @@ Stage 6
 ## Open questions
 
 - The model name the example uses at the gateway, for `RAG_MODEL` in step 11.
-- What the walkthrough's step for deleting a document shows, now that the example is
-  one document.
 
 ## Notes for the next session
 
