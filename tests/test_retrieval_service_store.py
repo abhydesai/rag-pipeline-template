@@ -92,7 +92,7 @@ def test_indexing_stops_before_the_delete_when_the_upsert_is_not_confirmed(
     ]
 
 
-def test_a_search_is_a_vector_search_with_metadata_and_no_filter() -> None:
+def test_a_search_is_a_vector_search_with_metadata_no_filter_and_no_guards() -> None:
     requests: list[httpx2.Request] = []
     store = store_answered_by(recording(requests, 200, {"results": [A_RESULT]}))
 
@@ -105,6 +105,8 @@ def test_a_search_is_a_vector_search_with_metadata_and_no_filter() -> None:
         "mode": "vector",
         "k": 5,
         "include_metadata": True,
+        "number_guard": "off",
+        "name_guard": "off",
     }
     assert found.score == 0.71
     assert found.chunk == a_chunk(3)
