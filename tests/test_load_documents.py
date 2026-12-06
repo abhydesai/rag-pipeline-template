@@ -34,6 +34,31 @@ def test_two_files_that_give_one_id_are_refused(tmp_path: Path) -> None:
         load_documents(tmp_path)
 
 
+def test_front_matter_gives_the_id_and_it_and_html_comments_leave_the_text(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "manual-v2.md").write_text(
+        '---\ntitle: Manual\ndocument_id: "KT-1"\n---\n<!-- page: 1 -->\n'
+        "# Care\nWipe the tray.<!-- a\nlong note -->\n"
+    )
+    (tmp_path / "no-id.md").write_text("---\ntitle: Notes\n---\nA note.")
+
+    documents = load_documents(tmp_path)
+
+    assert {document.id: document.text for document in documents} == {
+        "KT-1": "\n# Care\nWipe the tray.\n",
+        "no-id": "A note.",
+    }
+
+
+def test_two_versions_of_one_document_in_a_folder_are_refused(tmp_path: Path) -> None:
+    (tmp_path / "manual-v1.md").write_text("---\ndocument_id: KT-1\n---\nOld.")
+    (tmp_path / "manual-v2.md").write_text("---\ndocument_id: KT-1\n---\nNew.")
+
+    with pytest.raises(ValueError, match="KT-1"):
+        load_documents(tmp_path)
+
+
 def test_a_path_that_is_not_a_folder_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="not a folder"):
         load_documents(tmp_path / "no-such-folder")

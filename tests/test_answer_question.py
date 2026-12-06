@@ -13,6 +13,7 @@ from rag_pipeline.pipeline_types import (
     Answer,
     Chunk,
     ChunkStore,
+    ChunkText,
     Document,
     Pipeline,
     RetrievedChunk,
@@ -150,8 +151,8 @@ def test_an_answer_follows_a_document_as_it_is_replaced_and_then_deleted() -> No
     store = InMemoryChunkStore()
     question = "how long is the pump warranty"
 
-    def one_chunk(text: str) -> list[str]:
-        return [text]
+    def one_chunk(text: str) -> list[ChunkText]:
+        return [ChunkText(text, {})]
 
     def ask(reply: str | None) -> Answer:
         model = ScriptedChatModel(*([reply] if reply else []))

@@ -1,14 +1,17 @@
 """The `.md` and `.txt` files of a folder as documents."""
 
+import re
 from pathlib import Path
 
 from rag_pipeline.pipeline_types import Document
 
 DOCUMENT_ENDINGS = (".md", ".txt")
+_FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+_HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
 def load_documents(folder: Path) -> list[Document]:
-    """Read each text file under a folder as a document named by its path inside it."""
+    """Read each text file under a folder as a document, without front matter."""
     if not folder.is_dir():
         # rglob finds nothing under a missing folder, so a typo would index nothing.
         raise ValueError(f"{folder} is not a folder.")
@@ -16,13 +19,32 @@ def load_documents(folder: Path) -> list[Document]:
     for path in sorted(folder.rglob("*")):
         if not path.is_file() or path.suffix not in DOCUMENT_ENDINGS:
             continue
-        document_id = path.relative_to(folder).with_suffix("").as_posix()
-        if document_id in documents:
-            # `guide.md` beside `guide.txt`: the second would replace the first's chunks.
+        document = _read_document(path, folder)
+        if document.id in documents:
+            # Two versions of one document: the second would replace the first's chunks.
             raise ValueError(
-                f"Two files of {folder} give the document id {document_id!r}."
+                f"Two files of {folder} give the document id {document.id!r}."
             )
-        documents[document_id] = Document(
-            document_id, path.read_text(encoding="utf-8"), {}
-        )
+        documents[document.id] = document
     return list(documents.values())
+
+
+def _read_document(path: Path, folder: Path) -> Document:
+    """Take the id from front matter, else from the path, and drop HTML comments."""
+    # read_text turns "\r\n" into "\n", so the patterns need only "\n".
+    text = path.read_text(encoding="utf-8")
+    document_id = path.relative_to(folder).with_suffix("").as_posix()
+    front_matter = _FRONT_MATTER.match(text)
+    if front_matter is not None:
+        document_id = _front_matter_id(front_matter.group(1)) or document_id
+        text = text[front_matter.end() :]
+    # A comment, such as a page marker, holds nothing a reader of the text sees.
+    return Document(document_id, _HTML_COMMENT.sub("", text), {})
+
+
+def _front_matter_id(front_matter: str) -> str | None:
+    for line in front_matter.splitlines():
+        key, colon, value = line.partition(":")
+        if colon and key.strip() == "document_id":
+            return value.strip().strip("\"'") or None
+    return None

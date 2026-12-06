@@ -8,7 +8,7 @@ import httpx2
 import pytest
 
 from rag_pipeline.index_documents import index_document
-from rag_pipeline.pipeline_types import Chunk, Document
+from rag_pipeline.pipeline_types import Chunk, ChunkText, Document
 from rag_pipeline.retrieval_service_store import (
     RetrievalServiceError,
     RetrievalServiceStore,
@@ -83,7 +83,9 @@ def test_indexing_stops_before_the_delete_when_the_upsert_is_not_confirmed(
     document = Document("guide", "a|b", {})
 
     with pytest.raises(RetrievalServiceError):
-        index_document(document, lambda text: text.split("|"), store)
+        index_document(
+            document, lambda text: [ChunkText(t, {}) for t in text.split("|")], store
+        )
 
     assert [request.url.path for request in requests] == [
         "/collections/handbook/documents"

@@ -9,12 +9,12 @@ from rag_pipeline.index_documents import (
     delete_document,
     index_document,
 )
-from rag_pipeline.pipeline_types import Chunk, Document
+from rag_pipeline.pipeline_types import Chunk, ChunkText, Document
 from tests.in_memory_chunk_store import InMemoryChunkStore
 
 
-def split_at_bars(text: str) -> list[str]:
-    return [piece for piece in text.split("|") if piece]
+def split_at_bars(text: str) -> list[ChunkText]:
+    return [ChunkText(piece, {}) for piece in text.split("|") if piece]
 
 
 def document(doc_id: str, text: str, **metadata: str) -> Document:
@@ -31,6 +31,22 @@ def test_chunks_get_ids_by_position_and_metadata_of_their_document() -> None:
     second = store.chunks["guide#0001"]
     assert (second.document_id, second.index, second.text) == ("guide", 1, "b")
     assert second.metadata == {"team": "ops", "document_id": "guide", "chunk_index": 1}
+
+
+def test_a_chunkers_metadata_is_kept_and_cannot_replace_the_reserved_keys() -> None:
+    store = InMemoryChunkStore()
+
+    def chunker(text: str) -> list[ChunkText]:
+        return [ChunkText(text, {"section_number": "5.2", "document_id": "other"})]
+
+    index_document(document("guide", "a", team="ops"), chunker, store)
+
+    assert store.chunks["guide#0000"].metadata == {
+        "team": "ops",
+        "section_number": "5.2",
+        "document_id": "guide",
+        "chunk_index": 0,
+    }
 
 
 @pytest.mark.parametrize(

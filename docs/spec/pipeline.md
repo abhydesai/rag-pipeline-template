@@ -15,7 +15,8 @@ The package is `rag_pipeline`.
 | Module | What it holds |
 |---|---|
 | `pipeline_types.py` | The data types and the swap points' interfaces |
-| `split_into_chunks.py` | The chunker, built on Chonkie's recursive chunker |
+| `split_at_headings.py` | The chunker: a text cut into sections at its Markdown headings |
+| `split_into_chunks.py` | The splitter of a long section, built on Chonkie's recursive chunker |
 | `index_documents.py` | Indexing, replacing and deleting a document by its id. The only module that holds the chunk id scheme |
 | `retrieval_service_store.py` | The chunk store over the retrieval service's HTTP interface |
 | `gateway_chat_model.py` | The chat model over the LLM gateway, through the OpenAI SDK |
@@ -35,6 +36,12 @@ class Document:
     id: str  # not empty, and holds no "#"
     text: str
     metadata: Mapping[str, str]  # may not use "document_id" or "chunk_index"
+
+
+@dataclass(frozen=True)
+class ChunkText:
+    text: str
+    metadata: Mapping[str, str]  # such as the section the text comes from
 
 
 @dataclass(frozen=True)
@@ -94,7 +101,7 @@ class Prompts:
 
 
 class Chunker(Protocol):
-    def __call__(self, text: str) -> list[str]: ...
+    def __call__(self, text: str) -> list[ChunkText]: ...
 
 
 class ChunkStore(Protocol):
@@ -122,6 +129,7 @@ class Pipeline:
 ## Chunking and indexing
 
 ```python
+def split_at_headings(text: str, max_characters: int = 1200) -> list[ChunkText]: ...
 def split_into_chunks(text: str, max_characters: int = 1200) -> list[str]: ...
 
 
@@ -136,13 +144,28 @@ def index_document(document: Document, chunker: Chunker, store: ChunkStore) -> i
 def delete_document(document_id: str, store: ChunkStore) -> bool: ...
 ```
 
+- `split_at_headings` is the chunker the commands use. It cuts a text into sections at
+  its Markdown headings (`#` to `######`), and a line inside a code block is not a
+  heading. Each chunk's text starts with its heading path, the headings from the top
+  level down joined by ` > `, such as `5. Leave > Vacation > 5.2.1 Annual entitlement`,
+  then a new line and the section's text. The metadata holds `section_title`, and
+  `section_number` when the heading starts with one, such as `5.2.1`.
+- A section longer than the chunk size is split by `split_into_chunks`, with room left
+  for the heading path, and each part starts with the path. A heading path longer than
+  a quarter of the chunk size keeps its end. A section with no text gives no chunk.
+- A text without headings is one section with no path and no metadata, so its chunks
+  are those of `split_into_chunks`. One long file, many files with headings and plain
+  files therefore go through the same code, and another chunker, such as one for PDF
+  pages, is swapped in at `Chunker`.
 - `split_into_chunks` calls Chonkie's recursive chunker, which splits at paragraphs,
   then at sentences, and packs the pieces up to the chunk size without overlap. It is
   given the `character` tokenizer, so the chunk size is a count of characters, and its
   default rules, with its minimum chunk length set to 1, because the default of 24
   cuts inside a word after a short sentence. Each chunk has the white space at its ends removed, and a chunk of
   white space alone is dropped.
-- The chunker returns texts, and `index_document` gives them their ids. A chunker that
+- The chunker returns texts with metadata, and `index_document` gives them their ids.
+  A chunk's metadata is the document's, then the chunker's, then `document_id` and
+  `chunk_index`, so a chunker cannot replace the two. A chunker that
   someone swaps in therefore cannot break the id scheme that deletion relies on.
 - `index_document` rejects a document before any call to the store, then sends one
   upsert of every chunk, then one delete of the ids from the new chunk count up to
@@ -346,8 +369,11 @@ def load_documents(folder: Path) -> list[Document]: ...
 | `evaluate CASES FOLDER` | Runs the cases against the pipeline and prints the report |
 
 `load_documents` reads the `.md` and `.txt` files under a folder, as UTF-8. A
-document's id is the file's path inside the folder without its ending. Two files that
-give one id are refused, and so is a path that is not a folder.
+document's id is the `document_id` of the file's front matter, the block between two
+`---` lines at its start, and otherwise the file's path inside the folder without its
+ending. The front matter and HTML comments, such as page markers, are left out of the
+text. Two files that give one id, such as two versions of one document, are refused,
+and so is a path that is not a folder.
 
 - The commands run as `python -m rag_pipeline`. They read the settings from the
   environment and do not read `.env` themselves: `uv run --env-file .env` loads it.
@@ -356,6 +382,8 @@ give one id are refused, and so is a path that is not a folder.
 - The client of the retrieval service has a timeout of 60 seconds, and the client of
   the gateway one of 120. A timeout applies to connecting and to each read, not to the
   whole request.
+- `chat` shows each citation as its document id and, when the chunk has one, its
+  section, such as `[1] TVS-HB-001, 5.2.1 Annual vacation entitlement`.
 - `chat` keeps a question and its answer as turns. A question that got an abstention
   is left out of the turns.
 - A command that fails on a setting, a rejected document or either service prints the
@@ -369,7 +397,8 @@ Each rule is checked by one or more tests.
    order, and together they hold every character of the document that is not white
    space.
 2. Chunk ids are `<document id>#<position>` with the position as four digits, in
-   order from 0, and each chunk's metadata holds `document_id` and `chunk_index`.
+   order from 0, and each chunk's metadata holds `document_id` and `chunk_index`. The
+   chunker's metadata is kept and cannot replace those two.
 3. A document with an empty id, a `#` in its id, a reserved metadata key, no chunks or
    more than 1,000 chunks is rejected with `DocumentRejected` before any call to the
    store.
@@ -412,8 +441,17 @@ Each rule is checked by one or more tests.
     `answer_correct` and leaves the other scores unchanged.
 22. `quotes_not_in_documents` names each case with a quote that is not in its
     document.
-23. `load_documents` gives ids as paths inside the folder without the ending, and
-    skips files of other kinds.
+23. `load_documents` gives ids from front matter, else as paths inside the folder
+    without the ending, leaves front matter and HTML comments out of the text, refuses
+    two files with one id, and skips files of other kinds.
 24. No module of the package holds a word of the example, such as "handbook",
     "employee" or "vacation".
 25. No test opens a connection.
+26. Each chunk of a section starts with its heading path, and its metadata holds the
+    section's title, and its number when the heading starts with one.
+27. A section longer than the chunk size is split, every part starts with its heading
+    path, and every chunk is at most `max_characters` long.
+28. A text without headings gives the chunks of `split_into_chunks` with no metadata,
+    and a `#` line inside a code block is not a heading.
+29. One long file, many files with headings and plain files are indexed by the same
+    reader and chunker, each chunk under its document's id.

@@ -52,7 +52,12 @@ Stage 5
 
 Stage 6
 
-- [ ] 10. The handbook, the revised leave document and the evaluation's cases, as
+- [x] 10a. The reader and the chunker for documents with sections:
+      `load_documents.py` takes the id from front matter and leaves out front matter
+      and HTML comments; `split_at_headings.py` cuts at headings, with the heading path
+      at the start of each chunk and the section in its metadata; `chat` cites the
+      section. Proof: rules 2, 23 and 26 to 29.
+- [ ] 10b. The handbook and the evaluation's cases, as
       `docs/spec/example-handbook.md` describes. Proof: `quotes_not_in_documents`
       names no case, and `npm run check` still passes with the secret scan.
 - [ ] 11. The run against the two real services, by hand. It makes paid model calls,
@@ -69,7 +74,9 @@ Stage 6
 ## Open questions
 
 - The model name the example uses at the gateway, for `RAG_MODEL` in step 11.
+- What the walkthrough's step for deleting a document shows, now that the example is
+  one document.
 
 ## Notes for the next session
 
-Steps 1 to 9 are built. Start at step 10.
+Steps 1 to 9 and 10a are built. Start at step 10b.

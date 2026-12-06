@@ -24,9 +24,9 @@ from rag_pipeline.pipeline_settings import (
     build_store,
     load_settings,
 )
-from rag_pipeline.pipeline_types import Answer, Turn
+from rag_pipeline.pipeline_types import Answer, Chunk, Turn
 from rag_pipeline.retrieval_service_store import RetrievalServiceError
-from rag_pipeline.split_into_chunks import split_into_chunks
+from rag_pipeline.split_at_headings import split_at_headings
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -70,7 +70,7 @@ def _index(arguments: argparse.Namespace, settings: Settings) -> int:
     store = build_store(settings)
     store.create_collection_if_absent()
     for document in documents:
-        count = index_document(document, split_into_chunks, store)
+        count = index_document(document, split_at_headings, store)
         print(f"{document.id}: {count} chunks")
     return 0
 
@@ -105,11 +105,18 @@ def _shown(answer: Answer) -> str:
     if answer.text is None:
         return f"No answer: {answer.abstention}."
     sources = [
-        f"  [{citation.marker}] {citation.source.chunk.id}"
+        f"  [{citation.marker}] {_source_name(citation.source.chunk)}"
         f" (score {citation.source.score:.3f})"
         for citation in answer.citations
     ]
     return "\n".join([answer.text, *sources])
+
+
+def _source_name(chunk: Chunk) -> str:
+    """Name a chunk's document and, when the chunker gave one, its section."""
+    keys = ("section_number", "section_title")
+    section = " ".join(str(chunk.metadata[key]) for key in keys if key in chunk.metadata)
+    return f"{chunk.document_id}, {section}" if section else chunk.document_id
 
 
 def _evaluate(arguments: argparse.Namespace, settings: Settings) -> int:
