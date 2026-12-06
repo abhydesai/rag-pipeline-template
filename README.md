@@ -17,9 +17,22 @@ leaves out and where each would attach.
 
 ## Status
 
-Nothing is built yet. `docs/SPEC.md` describes what will be built, and
-`docs/work/build-the-template.md` holds the build steps. This README gains the commands
-and the setup when they exist.
+The checks are set up and the pipeline is not built yet. `docs/SPEC.md` describes what
+will be built, and `docs/work/build-the-template.md` holds the build steps. This README
+gains the commands and the setup when they exist.
+
+## Checks
+
+The checks need `uv`, Node.js and `gitleaks`.
+
+```sh
+uv sync
+uv run lefthook install
+npm run check
+```
+
+`npm run check` runs the formatter, the linter, the type checker, the secret scan and
+the tests. `docs/agents/CHECKS.md` describes them.
 
 ## How it works
 

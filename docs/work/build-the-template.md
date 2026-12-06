@@ -1,6 +1,6 @@
 # Build the template
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -72,4 +72,6 @@ Stage 6
 
 ## Notes for the next session
 
-Nothing is built. Start at step 1.
+Step 1's files are in place and `npm run check` passes on the placeholder package and
+test. Left of step 1: see the `check` job pass on GitHub, then delete
+`docs/agents/START.md` and "Starting a new project" from `AGENTS.md`.

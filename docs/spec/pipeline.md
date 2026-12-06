@@ -32,14 +32,14 @@ The package is `rag_pipeline`.
 ```python
 @dataclass(frozen=True)
 class Document:
-    id: str                       # not empty, and holds no "#"
+    id: str  # not empty, and holds no "#"
     text: str
-    metadata: Mapping[str, str]   # may not use "document_id" or "chunk_index"
+    metadata: Mapping[str, str]  # may not use "document_id" or "chunk_index"
 
 
 @dataclass(frozen=True)
 class Chunk:
-    id: str                       # f"{document_id}#{index:04d}"
+    id: str  # f"{document_id}#{index:04d}"
     document_id: str
     index: int
     text: str
@@ -66,7 +66,7 @@ class ChatMessage:
 
 @dataclass(frozen=True)
 class Citation:
-    marker: int                   # the n of "[n]" in the answer's text
+    marker: int  # the n of "[n]" in the answer's text
     source: RetrievedChunk
 
 
@@ -80,9 +80,9 @@ class Abstention(StrEnum):
 class Answer:
     question: str
     standalone_question: str
-    retrieved: tuple[RetrievedChunk, ...]   # the top k, as the store returned them
-    passages: tuple[RetrievedChunk, ...]    # those with a score of at least min_score
-    text: str | None                        # None when the pipeline abstained
+    retrieved: tuple[RetrievedChunk, ...]  # the top k, as the store returned them
+    passages: tuple[RetrievedChunk, ...]  # those with a score of at least min_score
+    text: str | None  # None when the pipeline abstained
     citations: tuple[Citation, ...]
     abstention: Abstention | None
 
@@ -124,9 +124,12 @@ class Pipeline:
 ```python
 def split_into_chunks(text: str, max_characters: int = 1200) -> list[str]: ...
 
+
 MAX_CHUNKS_PER_DOCUMENT = 1000
 
+
 class DocumentRejected(ValueError): ...
+
 
 def chunk_id(document_id: str, index: int) -> str: ...
 def index_document(document: Document, chunker: Chunker, store: ChunkStore) -> int: ...
@@ -153,7 +156,8 @@ def delete_document(document_id: str, store: ChunkStore) -> bool: ...
 ```python
 class RetrievalServiceError(RuntimeError): ...
 
-class RetrievalServiceStore:      # a ChunkStore
+
+class RetrievalServiceStore:  # a ChunkStore
     def __init__(self, http: httpx2.Client, collection: str) -> None: ...
     def create_collection_if_absent(self) -> None: ...
     def upsert(self, chunks: Sequence[Chunk]) -> None: ...
@@ -163,7 +167,8 @@ class RetrievalServiceStore:      # a ChunkStore
 
 class GatewayError(RuntimeError): ...
 
-class GatewayChatModel:           # a ChatModel
+
+class GatewayChatModel:  # a ChatModel
     def __init__(self, client: OpenAI, model: str) -> None: ...
     def complete(self, messages: Sequence[ChatMessage]) -> str: ...
 ```
@@ -188,7 +193,9 @@ def rewrite_question(
     question: str, history: Sequence[Turn], model: ChatModel, prompts: Prompts
 ) -> str: ...
 
+
 NOT_IN_PASSAGES = "NOT_IN_PASSAGES"
+
 
 def answer_question(
     question: str, history: Sequence[Turn], pipeline: Pipeline
@@ -211,7 +218,7 @@ def answer_question(
 @dataclass(frozen=True)
 class RelevantPassage:
     document_id: str
-    quote: str                    # a short phrase copied from one paragraph
+    quote: str  # a short phrase copied from one paragraph
 
 
 @dataclass(frozen=True)
@@ -219,7 +226,7 @@ class EvalCase:
     id: str
     question: str
     history: tuple[Turn, ...]
-    relevant: tuple[RelevantPassage, ...]   # empty means the pipeline must abstain
+    relevant: tuple[RelevantPassage, ...]  # empty means the pipeline must abstain
     required_text: tuple[str, ...]
 
 
@@ -299,10 +306,12 @@ class Settings:
     gateway_url: str
     gateway_key: str
     model: str
-    min_score: float              # required, with no default
-    top_k: int                    # 1 to 100, and 5 when not given
+    min_score: float  # required, with no default
+    top_k: int  # 1 to 100, and 5 when not given
+
 
 class SettingsError(ValueError): ...
+
 
 def load_settings(environ: Mapping[str, str]) -> Settings: ...
 def build_pipeline(settings: Settings) -> Pipeline: ...
