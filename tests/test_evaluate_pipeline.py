@@ -9,6 +9,7 @@ import pytest
 from rag_pipeline.evaluate_pipeline import (
     CaseResult,
     EvalCase,
+    RelevantFact,
     RelevantPassage,
     holds_required_text,
     load_eval_cases,
@@ -39,8 +40,8 @@ def found(document_id: str, text: str, score: float) -> RetrievedChunk:
 
 
 def case(case_id: str, *relevant: tuple[str, str], required: str = "") -> EvalCase:
-    passages = tuple(RelevantPassage(doc, quote) for doc, quote in relevant)
-    return EvalCase(case_id, "A question?", (), passages, (required,) if required else ())
+    facts = tuple(RelevantFact((RelevantPassage(doc, q),)) for doc, q in relevant)
+    return EvalCase(case_id, "A question?", (), facts, (required,) if required else ())
 
 
 def result(
@@ -149,9 +150,22 @@ def test_quotes_not_in_documents_names_each_case_whose_quote_is_absent() -> None
         case("unanswerable"),
     ]
 
-    assert quotes_not_in_documents(cases, documents) == [
+    either = EvalCase(
+        "one-of-two-absent",
+        "A question?",
+        (),
+        (
+            RelevantFact(
+                (RelevantPassage("warranty", "31 months"), RelevantPassage("faq", "31"))
+            ),
+        ),
+        ("31",),
+    )
+
+    assert quotes_not_in_documents([*cases, either], documents) == [
         "changed-text",
         "no-such-document",
+        "one-of-two-absent",
     ]
 
 
@@ -172,7 +186,8 @@ def test_the_cases_file_gives_cases_with_their_turns_and_passages(tmp_path: Path
     follow_up, off_topic = load_eval_cases(path)
 
     assert follow_up.history == (Turn("user", "How long is the pump's warranty?"),)
-    assert follow_up.relevant == (RelevantPassage("warranty", "31 months"),)
+    warranty = RelevantPassage("warranty", "31 months")
+    assert follow_up.relevant == (RelevantFact((warranty,)),)
     assert follow_up.required_text == ("31",)
     assert (off_topic.history, off_topic.relevant, off_topic.required_text) == (
         (),
@@ -181,11 +196,54 @@ def test_the_cases_file_gives_cases_with_their_turns_and_passages(tmp_path: Path
     )
 
 
+def test_a_fact_stated_in_two_documents_is_found_and_cited_through_either(
+    tmp_path: Path,
+) -> None:
+    case_line = {
+        "id": "warranty",
+        "question": "How long is the pump's warranty?",
+        "relevant": [
+            {
+                "any_of": [
+                    {"document_id": "warranty", "quote": "31 months"},
+                    {"document_id": "faq", "quote": "31 months"},
+                ]
+            }
+        ],
+        "required_text": ["31"],
+    }
+    path = tmp_path / "cases.jsonl"
+    path.write_text(json.dumps(case_line) + "\n")
+    (loaded,) = load_eval_cases(path)
+    repair = found("repair", "A repair takes 9 days.", 0.9)
+    faq = found("faq", "The warranty is 31 months.", 0.8)
+
+    results = [result(loaded, [repair, faq], "It is 31 months [1].", faq)]
+
+    assert score_retrieval(results).recall_at_k == 1
+    assert score_retrieval(results).mean_reciprocal_rank == pytest.approx(1 / 2)
+    assert score_answers(results, holds_required_text).citation_correct == 1
+
+
 def test_a_line_that_is_not_a_case_is_named_by_its_number(tmp_path: Path) -> None:
     path = tmp_path / "cases.jsonl"
     path.write_text('{"id": "a", "question": "A question?"}\n{"id": "b"}\n')
 
     with pytest.raises(ValueError, match="line 2"):
+        load_eval_cases(path)
+
+
+def test_a_fact_with_no_passage_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "cases.jsonl"
+    case_line = {
+        "id": "a",
+        "question": "A question?",
+        "relevant": [{"any_of": []}],
+        "required_text": ["31"],
+    }
+    path.write_text(json.dumps(case_line) + "\n")
+
+    with pytest.raises(ValueError, match="line 1"):
         load_eval_cases(path)
 
 

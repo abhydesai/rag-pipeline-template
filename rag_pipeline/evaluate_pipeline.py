@@ -19,13 +19,20 @@ class RelevantPassage:
 
 
 @dataclass(frozen=True)
+class RelevantFact:
+    """A fact the answer needs, with each passage that states it; any one will do."""
+
+    passages: tuple[RelevantPassage, ...]
+
+
+@dataclass(frozen=True)
 class EvalCase:
     """One question of the evaluation with what a right result holds."""
 
     id: str
     question: str
     history: tuple[Turn, ...]
-    relevant: tuple[RelevantPassage, ...]  # empty means the pipeline must abstain
+    relevant: tuple[RelevantFact, ...]  # empty means the pipeline must abstain
     required_text: tuple[str, ...]
 
 
@@ -88,16 +95,23 @@ def load_eval_cases(path: Path) -> list[EvalCase]:
 def _case_from_json(case: dict) -> EvalCase:
     if case.get("relevant") and not case.get("required_text"):
         # Without it, holds_required_text would accept any answer to the case.
-        raise ValueError("a case with a relevant passage needs required_text")
+        raise ValueError("a case with a relevant fact needs required_text")
     return EvalCase(
         id=case["id"],
         question=case["question"],
         history=tuple(Turn(t["role"], t["text"]) for t in case.get("history", [])),
-        relevant=tuple(
-            RelevantPassage(passage["document_id"], passage["quote"])
-            for passage in case.get("relevant", [])
-        ),
+        relevant=tuple(_fact_from_json(fact) for fact in case.get("relevant", [])),
         required_text=tuple(case.get("required_text", [])),
+    )
+
+
+def _fact_from_json(fact: dict) -> RelevantFact:
+    # A fact the documents state in several places lists each place under "any_of".
+    passages = fact.get("any_of", [fact])
+    if not passages:
+        raise ValueError("a relevant fact needs at least one passage")
+    return RelevantFact(
+        tuple(RelevantPassage(one["document_id"], one["quote"]) for one in passages)
     )
 
 
@@ -111,7 +125,8 @@ def quotes_not_in_documents(
         for case in cases
         if any(
             _normalized(passage.quote) not in texts.get(passage.document_id, "")
-            for passage in case.relevant
+            for fact in case.relevant
+            for passage in fact.passages
         )
     ]
 
@@ -176,7 +191,7 @@ def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str:
 def _split_by_answerable(
     results: Sequence[CaseResult],
 ) -> tuple[list[CaseResult], list[CaseResult]]:
-    """Split the results into the cases with a relevant passage and those without."""
+    """Split the results into the cases with a relevant fact and those without."""
     answerable = [result for result in results if result.case.relevant]
     unanswerable = [result for result in results if not result.case.relevant]
     return answerable, unanswerable
@@ -196,35 +211,37 @@ def _normalized(text: str) -> str:
     return " ".join(text.lower().split())
 
 
-def _matches(found: RetrievedChunk, passage: RelevantPassage) -> bool:
+def _matches(found: RetrievedChunk, fact: RelevantFact) -> bool:
     # A document id with a quote, and not a chunk id: chunk ids change with the chunker.
-    return found.chunk.document_id == passage.document_id and _normalized(
-        passage.quote
-    ) in _normalized(found.chunk.text)
+    return any(
+        found.chunk.document_id == passage.document_id
+        and _normalized(passage.quote) in _normalized(found.chunk.text)
+        for passage in fact.passages
+    )
 
 
 def _recall(result: CaseResult) -> float:
     relevant = result.case.relevant
     matched = [
-        passage
-        for passage in relevant
-        if any(_matches(found, passage) for found in result.answer.retrieved)
+        fact
+        for fact in relevant
+        if any(_matches(found, fact) for found in result.answer.retrieved)
     ]
     return len(matched) / len(relevant)
 
 
 def _reciprocal_rank(result: CaseResult) -> float:
     for rank, found in enumerate(result.answer.retrieved, 1):
-        if any(_matches(found, passage) for passage in result.case.relevant):
+        if any(_matches(found, fact) for fact in result.case.relevant):
             return 1 / rank
     return 0.0
 
 
 def _cites_a_relevant_passage(result: CaseResult) -> bool:
     return any(
-        _matches(citation.source, passage)
+        _matches(citation.source, fact)
         for citation in result.answer.citations
-        for passage in result.case.relevant
+        for fact in result.case.relevant
     )
 
 

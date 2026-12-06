@@ -256,11 +256,16 @@ class RelevantPassage:
 
 
 @dataclass(frozen=True)
+class RelevantFact:
+    passages: tuple[RelevantPassage, ...]  # each passage that states the fact
+
+
+@dataclass(frozen=True)
 class EvalCase:
     id: str
     question: str
     history: tuple[Turn, ...]
-    relevant: tuple[RelevantPassage, ...]  # empty means the pipeline must abstain
+    relevant: tuple[RelevantFact, ...]  # empty means the pipeline must abstain
     required_text: tuple[str, ...]
 
 
@@ -304,26 +309,29 @@ def score_answers(
 def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str: ...
 ```
 
-A case is answerable when it has at least one relevant passage. A chunk matches a
-relevant passage when their document ids are equal and the chunk's text holds the
-quote, with case and runs of white space ignored. A document id with a quote is used,
-and not a chunk id, because chunk ids change with the chunker.
+A case is answerable when it has at least one relevant fact. A fact the documents
+state in more than one place lists each place, and a chunk that matches any of them
+matches the fact. In the cases file such a fact is `{"any_of": [passage, ...]}`; a fact
+stated once is the passage itself. A chunk matches a passage when their document ids
+are equal and the chunk's text holds the quote, with case and runs of white space
+ignored. A document id with a quote is used, and not a chunk id, because chunk ids
+change with the chunker.
 
 | Score | Over | What it is |
 |---|---|---|
-| `recall_at_k` | Answerable cases | The mean share of a case's relevant passages matched by a chunk among the top k retrieved |
+| `recall_at_k` | Answerable cases | The mean share of a case's relevant facts matched by a chunk among the top k retrieved |
 | `mean_reciprocal_rank` | Answerable cases | The mean of 1 / rank of the first matching chunk among the top k, or 0 when there is none |
 | `stopped_at_threshold` | Unanswerable cases | The share with no passage over the threshold |
 | `answered_when_answerable` | Answerable cases | The share that got an answer |
 | `abstained_when_unanswerable` | Unanswerable cases | The share that got an abstention |
 | `answer_correct` | Answerable cases | The share the scorer accepts. An abstention counts as wrong |
-| `citation_correct` | Answerable cases that got an answer | The share with at least one citation that matches a relevant passage |
+| `citation_correct` | Answerable cases that got an answer | The share with at least one citation that matches a relevant fact |
 
 - The retrieval scores are computed from the chunks retrieved, before the threshold and
   the model. The answer scores are computed from the answers. One run gives both.
 - `holds_required_text` accepts an answer that holds every string of the case's
   required text, with case ignored. It is the one scorer built. `load_eval_cases`
-  refuses a case with a relevant passage and no required text, which this scorer would
+  refuses a case with a relevant fact and no required text, which this scorer would
   accept with any answer.
 - A score over no cases is `None`.
 - The report gives the two sets of scores and, per case, the highest score retrieved.

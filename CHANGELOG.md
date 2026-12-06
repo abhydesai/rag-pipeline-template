@@ -6,6 +6,13 @@ one. Add an entry when a change is one a user of the template would notice.
 A version is named by its date and is a git tag of the same name. A second version on
 the same day adds a number, as in `2026-12-04.1`.
 
+## Unreleased
+
+- A case's relevant fact can list every passage that states it, as
+  `{"any_of": [...]}`, and any one of them counts for recall, reciprocal rank and
+  citations. Four of the example's cases name each section of the handbook that
+  states their fact.
+
 ## 2026-12-06.1
 
 - The review workflow, `.github/workflows/review-pull-requests.yaml`, is removed. A
