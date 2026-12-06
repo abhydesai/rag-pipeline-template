@@ -296,7 +296,9 @@ and not a chunk id, because chunk ids change with the chunker.
 - The retrieval scores are computed from the chunks retrieved, before the threshold and
   the model. The answer scores are computed from the answers. One run gives both.
 - `holds_required_text` accepts an answer that holds every string of the case's
-  required text, with case ignored. It is the one scorer built.
+  required text, with case ignored. It is the one scorer built. `load_eval_cases`
+  refuses a case with a relevant passage and no required text, which this scorer would
+  accept with any answer.
 - A score over no cases is `None`.
 - The report gives the two sets of scores and, per case, the highest score retrieved.
   The threshold is set from those.

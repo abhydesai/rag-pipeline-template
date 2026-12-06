@@ -71,17 +71,24 @@ class AnswerScores:
 def load_eval_cases(path: Path) -> list[EvalCase]:
     """Read the cases of a JSONL file, one case per line."""
     cases = []
-    for number, line in enumerate(path.read_text().splitlines(), 1):
-        if not line.strip():
-            continue
-        try:
-            cases.append(_case_from_json(json.loads(line)))
-        except (KeyError, TypeError, ValueError) as error:
-            raise ValueError(f"{path}, line {number}: not a case: {error!r}") from error
+    # Iterating the file splits at newlines only; splitlines() would also split at
+    # characters such as U+2028, which JSON allows inside a string.
+    with path.open(encoding="utf-8") as lines:
+        for number, line in enumerate(lines, 1):
+            if not line.strip():
+                continue
+            try:
+                cases.append(_case_from_json(json.loads(line)))
+            except (KeyError, TypeError, ValueError) as error:
+                message = f"{path}, line {number}: not a case: {error!r}"
+                raise ValueError(message) from error
     return cases
 
 
 def _case_from_json(case: dict) -> EvalCase:
+    if case.get("relevant") and not case.get("required_text"):
+        # Without it, holds_required_text would accept any answer to the case.
+        raise ValueError("a case with a relevant passage needs required_text")
     return EvalCase(
         id=case["id"],
         question=case["question"],
