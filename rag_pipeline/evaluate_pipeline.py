@@ -1,0 +1,225 @@
+"""The evaluation: the cases, the run, the two sets of scores and the scorer."""
+
+import json
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from rag_pipeline.answer_question import answer_question
+from rag_pipeline.pipeline_types import Answer, Document, Pipeline, RetrievedChunk, Turn
+
+
+@dataclass(frozen=True)
+class RelevantPassage:
+    """Where a case's fact is: a document and a quote from the paragraph that holds it."""
+
+    document_id: str
+    quote: str  # a short phrase copied from one paragraph
+
+
+@dataclass(frozen=True)
+class EvalCase:
+    """One question of the evaluation with what a right result holds."""
+
+    id: str
+    question: str
+    history: tuple[Turn, ...]
+    relevant: tuple[RelevantPassage, ...]  # empty means the pipeline must abstain
+    required_text: tuple[str, ...]
+
+
+class AnswerScorer(Protocol):
+    """Swap point: says whether an answer's text is right for its case."""
+
+    def __call__(self, answer_text: str, case: EvalCase) -> bool: ...
+
+
+def holds_required_text(answer_text: str, case: EvalCase) -> bool:
+    """Accept an answer that holds every string of the case's required text."""
+    text = answer_text.lower()
+    return all(required.lower() in text for required in case.required_text)
+
+
+@dataclass(frozen=True)
+class CaseResult:
+    """A case and what the pipeline gave for it."""
+
+    case: EvalCase
+    answer: Answer
+
+
+@dataclass(frozen=True)
+class RetrievalScores:
+    """Scores of the chunks retrieved, before the threshold and the model."""
+
+    recall_at_k: float | None
+    mean_reciprocal_rank: float | None
+    stopped_at_threshold: float | None
+
+
+@dataclass(frozen=True)
+class AnswerScores:
+    """Scores of the answers and the abstentions."""
+
+    answered_when_answerable: float | None
+    abstained_when_unanswerable: float | None
+    answer_correct: float | None
+    citation_correct: float | None
+
+
+def load_eval_cases(path: Path) -> list[EvalCase]:
+    """Read the cases of a JSONL file, one case per line."""
+    cases = []
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            cases.append(_case_from_json(json.loads(line)))
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(f"{path}, line {number}: not a case: {error!r}") from error
+    return cases
+
+
+def _case_from_json(case: dict) -> EvalCase:
+    return EvalCase(
+        id=case["id"],
+        question=case["question"],
+        history=tuple(Turn(t["role"], t["text"]) for t in case.get("history", [])),
+        relevant=tuple(
+            RelevantPassage(passage["document_id"], passage["quote"])
+            for passage in case.get("relevant", [])
+        ),
+        required_text=tuple(case.get("required_text", [])),
+    )
+
+
+def quotes_not_in_documents(
+    cases: Sequence[EvalCase], documents: Sequence[Document]
+) -> list[str]:
+    """Name each case with a quote that is not in its document."""
+    texts = {document.id: _normalized(document.text) for document in documents}
+    return [
+        case.id
+        for case in cases
+        if any(
+            _normalized(passage.quote) not in texts.get(passage.document_id, "")
+            for passage in case.relevant
+        )
+    ]
+
+
+def run_cases(cases: Sequence[EvalCase], pipeline: Pipeline) -> list[CaseResult]:
+    """Ask the pipeline each case's question with its earlier turns."""
+    return [
+        CaseResult(case, answer_question(case.question, case.history, pipeline))
+        for case in cases
+    ]
+
+
+def score_retrieval(results: Sequence[CaseResult]) -> RetrievalScores:
+    """Score the chunks retrieved, including those below the threshold."""
+    answerable, unanswerable = _split_by_answerable(results)
+    return RetrievalScores(
+        recall_at_k=_mean(answerable, _recall),
+        mean_reciprocal_rank=_mean(answerable, _reciprocal_rank),
+        stopped_at_threshold=_mean(unanswerable, lambda r: not r.answer.passages),
+    )
+
+
+def score_answers(results: Sequence[CaseResult], scorer: AnswerScorer) -> AnswerScores:
+    """Score the answers and the abstentions, with the scorer for correctness."""
+    answerable, unanswerable = _split_by_answerable(results)
+    answered = [result for result in answerable if result.answer.text is not None]
+
+    def correct(result: CaseResult) -> bool:
+        # An abstention on a case the documents answer counts as wrong.
+        text = result.answer.text
+        return text is not None and scorer(text, result.case)
+
+    return AnswerScores(
+        answered_when_answerable=_mean(answerable, lambda r: r.answer.text is not None),
+        abstained_when_unanswerable=_mean(
+            unanswerable, lambda r: r.answer.abstention is not None
+        ),
+        answer_correct=_mean(answerable, correct),
+        citation_correct=_mean(answered, _cites_a_relevant_passage),
+    )
+
+
+def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str:
+    """Give the two sets of scores and, per case, the highest score retrieved."""
+    retrieval = score_retrieval(results)
+    answers = score_answers(results, scorer)
+    lines = ["Retrieval, before the threshold and the model"]
+    lines += [f"  {name}: {_shown(value)}" for name, value in vars(retrieval).items()]
+    lines += ["Answers"]
+    lines += [f"  {name}: {_shown(value)}" for name, value in vars(answers).items()]
+    lines += ["Highest score retrieved per case, to set the threshold from"]
+    for result in results:
+        scores = [found.score for found in result.answer.retrieved]
+        kind = "answerable" if result.case.relevant else "unanswerable"
+        outcome = result.answer.abstention or "answered"
+        lines.append(
+            f"  {result.case.id}: {_shown(max(scores, default=None))} ({kind}, {outcome})"
+        )
+    return "\n".join(lines)
+
+
+def _split_by_answerable(
+    results: Sequence[CaseResult],
+) -> tuple[list[CaseResult], list[CaseResult]]:
+    """Split the results into the cases with a relevant passage and those without."""
+    answerable = [result for result in results if result.case.relevant]
+    unanswerable = [result for result in results if not result.case.relevant]
+    return answerable, unanswerable
+
+
+def _mean(
+    results: Sequence[CaseResult], value: Callable[[CaseResult], float]
+) -> float | None:
+    """Give the mean of a value over the results, or None over no results."""
+    if not results:
+        return None
+    return sum(value(result) for result in results) / len(results)
+
+
+def _normalized(text: str) -> str:
+    """Lower the case and make each run of white space one space."""
+    return " ".join(text.lower().split())
+
+
+def _matches(found: RetrievedChunk, passage: RelevantPassage) -> bool:
+    # A document id with a quote, and not a chunk id: chunk ids change with the chunker.
+    return found.chunk.document_id == passage.document_id and _normalized(
+        passage.quote
+    ) in _normalized(found.chunk.text)
+
+
+def _recall(result: CaseResult) -> float:
+    relevant = result.case.relevant
+    matched = [
+        passage
+        for passage in relevant
+        if any(_matches(found, passage) for found in result.answer.retrieved)
+    ]
+    return len(matched) / len(relevant)
+
+
+def _reciprocal_rank(result: CaseResult) -> float:
+    for rank, found in enumerate(result.answer.retrieved, 1):
+        if any(_matches(found, passage) for passage in result.case.relevant):
+            return 1 / rank
+    return 0.0
+
+
+def _cites_a_relevant_passage(result: CaseResult) -> bool:
+    return any(
+        _matches(citation.source, passage)
+        for citation in result.answer.citations
+        for passage in result.case.relevant
+    )
+
+
+def _shown(value: float | None) -> str:
+    return "none" if value is None else f"{value:.3f}"
