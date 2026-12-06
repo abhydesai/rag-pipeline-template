@@ -50,7 +50,17 @@ class RetrievalServiceStore:
         """Return the k chunks nearest to the query by vector search, the best first."""
         # Vector mode, because its score is a similarity that a threshold can be set
         # on. A hybrid score is a sum over ranks and does not show relevance.
-        search = {"query": query, "mode": "vector", "k": k, "include_metadata": True}
+        # The service's guards are off: they drop a result whose numbers or names differ
+        # from the query's, which suits a product search but drops the passage that
+        # answers "Does the limit rise to 25?" because it says 23.
+        search = {
+            "query": query,
+            "mode": "vector",
+            "k": k,
+            "include_metadata": True,
+            "number_guard": "off",
+            "name_guard": "off",
+        }
         body = self._post("search", search)
         return _read(body, lambda: [_retrieved_chunk(one) for one in _list(body)])
 

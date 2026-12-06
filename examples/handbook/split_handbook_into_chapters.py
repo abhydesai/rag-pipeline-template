@@ -53,12 +53,13 @@ def _words(heading: str) -> str:
 
 def main() -> None:
     """Replace the files of `chapters/` with the handbook's chapters."""
+    # Read and split first, so a handbook that cannot be read leaves the old files.
+    chapters = split_into_chapters(HANDBOOK.read_text(encoding="utf-8"))
     CHAPTERS.mkdir(exist_ok=True)
     # A chapter the handbook no longer has must not stay behind as a file.
     for old in CHAPTERS.glob("*.md"):
         old.unlink()
-    handbook = HANDBOOK.read_text(encoding="utf-8")
-    for document_id, file_name, text in split_into_chapters(handbook):
+    for document_id, file_name, text in chapters:
         front_matter = f"---\ndocument_id: {document_id}\nsource: {HANDBOOK_ID}\n---\n\n"
         (CHAPTERS / file_name).write_text(front_matter + text, encoding="utf-8")
         print(f"{document_id}: {file_name}")

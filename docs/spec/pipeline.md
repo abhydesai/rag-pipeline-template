@@ -204,9 +204,10 @@ class GatewayChatModel:  # a ChatModel
 - A chunk is one document of the retrieval service: its `id` is the chunk's id, its
   `text` the chunk's text, and its `metadata` the document's metadata with
   `document_id` and `chunk_index` added.
-- A search sends the query, `mode` as `vector`, `k`, and `include_metadata` as true,
-  with no filter. The service's guards on numbers and names stay at the service's own
-  defaults.
+- A search sends the query, `mode` as `vector`, `k`, `include_metadata` as true, and
+  `number_guard` and `name_guard` as `off`, with no filter. The guards drop a passage
+  whose numbers or names differ from the question's, and such a passage is often the
+  one that answers it.
 - `GatewayChatModel` sends `model`, `messages` and a `temperature` of 0, and no other
   field, because the gateway refuses a field it does not support. The SDK's own
   retries are set to zero. It returns the content of the first choice.

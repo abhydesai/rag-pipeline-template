@@ -57,8 +57,10 @@ Update this section in the change that builds a part.
   headings, indexing,
   replacing and deleting a document by its id, the clients of the retrieval service
   and the LLM gateway, the prompts, rewriting and answering a question, the
-  evaluation, the settings, the loader of documents and the commands.
-- Not built yet: the example, and the run against the two real services.
+  evaluation, the settings, the loader of documents and the commands. The example:
+  the handbook, the script that cuts it into chapters, the chapters and the 36
+  evaluation cases, and the run against the two real services.
+- Not built yet: the README.
 
 ## How it works
 

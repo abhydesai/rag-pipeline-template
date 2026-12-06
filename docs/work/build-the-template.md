@@ -60,7 +60,7 @@ Stage 6
 - [x] 10b. The handbook, its chapter files and the evaluation's cases, as
       `docs/spec/example-handbook.md` describes. Proof: `quotes_not_in_documents`
       names no case, and `npm run check` still passes with the secret scan.
-- [ ] 11. The run against the two real services, by hand. It makes paid model calls,
+- [x] 11. The run against the two real services, by hand. It makes paid model calls,
       so it waits on the user's word. Index the handbook, run the evaluation, set
       `RAG_MIN_SCORE` between the highest scores of the off-topic cases and those of
       the answered cases, and run the walkthrough. Proof: each step of the walkthrough
@@ -73,8 +73,12 @@ Stage 6
 
 ## Open questions
 
-- The model name the example uses at the gateway, for `RAG_MODEL` in step 11.
+None.
 
 ## Notes for the next session
 
-Steps 1 to 10b are built. Step 11 waits on the user's word and the model name.
+Steps 1 to 11 are built. The run of step 11 used `openai/gpt-6-luna` behind the
+gateway's route `default`, and set `RAG_MIN_SCORE` to 0.55: the off-topic cases score
+at most 0.438 and the answered cases at least 0.663. The README of step 12 gives both.
+The run found that the retrieval service's number guard removed the passage that
+answers a question holding a number, so the pipeline turns both guards off.
