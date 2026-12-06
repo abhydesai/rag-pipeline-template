@@ -1,0 +1,102 @@
+"""The chunk store over the retrieval service's HTTP interface."""
+
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+import httpx2
+
+from rag_pipeline.pipeline_types import Chunk, RetrievedChunk
+
+
+class RetrievalServiceError(RuntimeError):
+    """The retrieval service could not be reached or gave a reply that cannot be used."""
+
+
+class RetrievalServiceStore:
+    """A ChunkStore that keeps each chunk as one document of a collection."""
+
+    def __init__(self, http: httpx2.Client, collection: str) -> None:
+        # `http` carries the service's address as its base URL, and the time limit.
+        self._http = http
+        self._collection = collection
+
+    def create_collection_if_absent(self) -> None:
+        """Create the collection, and accept that it exists already."""
+        reply = self._send("/collections", {"name": self._collection})
+        if reply.status_code == 409 and _error_code(reply) == "collection_exists":
+            return
+        _raise_unless_success(reply)
+
+    def upsert(self, chunks: Sequence[Chunk]) -> None:
+        """Write the chunks in one request, which the service takes whole or not."""
+        documents = [
+            {"id": chunk.id, "text": chunk.text, "metadata": dict(chunk.metadata)}
+            for chunk in chunks
+        ]
+        self._post("documents", {"documents": documents})
+
+    def delete(self, chunk_ids: Sequence[str]) -> int:
+        """Remove the chunks with these ids, and return how many existed."""
+        body = self._post("documents/delete", {"ids": list(chunk_ids)})
+        return _read(body, lambda: int(body["deleted"]))
+
+    def search(self, query: str, k: int) -> list[RetrievedChunk]:
+        """Return the k chunks nearest to the query by vector search, the best first."""
+        # Vector mode, because its score is a similarity that a threshold can be set
+        # on. A hybrid score is a sum over ranks and does not show relevance.
+        search = {"query": query, "mode": "vector", "k": k, "include_metadata": True}
+        body = self._post("search", search)
+        return _read(body, lambda: [_retrieved_chunk(one) for one in body["results"]])
+
+    def _post(self, path: str, json: Mapping[str, Any]) -> Any:
+        reply = self._send(f"/collections/{self._collection}/{path}", json)
+        _raise_unless_success(reply)
+        try:
+            return reply.json()
+        except ValueError as error:
+            raise RetrievalServiceError("The reply is not JSON.") from error
+
+    def _send(self, path: str, json: Mapping[str, Any]) -> httpx2.Response:
+        try:
+            return self._http.post(path, json=json)
+        except httpx2.HTTPError as error:
+            # A timeout and a refused connection are both an `HTTPError`.
+            raise RetrievalServiceError(
+                f"The request to {path} failed: {type(error).__name__}."
+            ) from error
+
+
+def _raise_unless_success(reply: httpx2.Response) -> None:
+    if not reply.is_success:
+        raise RetrievalServiceError(
+            f"The retrieval service answered {reply.status_code}: {reply.text[:200]}"
+        )
+
+
+def _error_code(reply: httpx2.Response) -> str | None:
+    try:
+        return reply.json()["error"]["code"]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _read[T](body: Any, read: Callable[[], T]) -> T:
+    """Read a value from a reply's body, or say that the body has another shape."""
+    try:
+        return read()
+    except (KeyError, TypeError, ValueError) as error:
+        raise RetrievalServiceError(
+            f"The reply has another shape than expected: {str(body)[:200]}"
+        ) from error
+
+
+def _retrieved_chunk(result: Mapping[str, Any]) -> RetrievedChunk:
+    metadata = result["metadata"]
+    chunk = Chunk(
+        id=str(result["id"]),
+        document_id=str(metadata["document_id"]),
+        index=int(metadata["chunk_index"]),
+        text=str(result["text"]),
+        metadata=metadata,
+    )
+    return RetrievedChunk(chunk, float(result["score"]))

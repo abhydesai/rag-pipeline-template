@@ -9,4 +9,6 @@ the same day adds a number, as in `2026-12-04.1`.
 ## Unreleased
 
 - The data types, the chunker and indexing, replacing and deleting a document by its
-  id. The clients of the two services and the commands are not built yet.
+  id.
+- The chunk store over the retrieval service and the chat model over the LLM gateway.
+  The commands are not built yet.
