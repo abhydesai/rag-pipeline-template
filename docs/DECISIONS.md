@@ -133,3 +133,13 @@ built.
   numbers. The guards suit a product search, where a 16 inch monitor is a wrong result
   for "15 inch monitor".
 - Rejected or not built: the service's defaults, which the spec first kept.
+
+### 2026-12-06: Add the community files from agent-repo-template 2026-12-06.1
+
+- Why: the repo is public, and GitHub's Community standards checklist looks for a code of
+  conduct, a contributing guide, a security policy, issue templates and a pull request
+  template. All five were added; security reports go through GitHub's private
+  vulnerability reporting.
+- Rejected or not built: an email or forwarding address for reports, since the maintainer
+  is one person; the Contributor Covenant, whose promise to investigate every report one
+  person cannot keep.
