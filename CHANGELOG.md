@@ -8,6 +8,9 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A code of conduct, a contributing guide, a security policy, issue forms and a pull
+  request template, from agent-repo-template 2026-12-06.1.
+
 - A case's relevant fact can list every passage that states it, as
   `{"any_of": [...]}`, and any one of them counts for recall, reciprocal rank and
   citations. Four of the example's cases name each section of the handbook that
