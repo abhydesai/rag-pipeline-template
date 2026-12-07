@@ -206,6 +206,16 @@ What the template leaves out, such as reranking and a check that a cited passage
 supports its claim, is listed with where each would attach in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
+## At scale
+
+The pipeline keeps no state and leaves storage, search and model calls to its two
+services, so the first break comes with the documents, not the load: the score threshold
+is set by hand from the evaluation's cases, and once documents on other topics are
+indexed, questions they do not answer can clear it with no error. The breaks that follow,
+as documents, writers, questions and conversations grow, are listed in order with their
+fix and where it attaches in
+["At scale" in `docs/SPEC.md`](docs/SPEC.md#at-scale-what-breaks-first-and-where-the-fix-attaches).
+
 ## Files
 
 | File | What it holds |
