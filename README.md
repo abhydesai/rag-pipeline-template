@@ -38,11 +38,6 @@ It has no search by words, no reranker and no HTTP server, and it loads only `.m
 `.txt` files. The full list of what is left out is in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
-## Status
-
-Everything in the spec is built, and the example has been run against the two real
-services. `docs/SPEC.md` describes the project.
-
 ## Checks
 
 The checks need `uv`, Node.js and `gitleaks`.
