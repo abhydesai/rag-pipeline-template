@@ -176,6 +176,7 @@ def score_answers(results: Sequence[CaseResult], scorer: AnswerScorer) -> Answer
 
 def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str:
     """Give the two sets of scores and, per case, the highest score retrieved."""
+    scorer = _asked_once(scorer)
     retrieval = score_retrieval(results)
     answers = score_answers(results, scorer)
     lines = ["Retrieval, before the threshold and the model"]
@@ -201,20 +202,34 @@ def _unsupported_figure_lines(
     """Give one line per unsupported figure, with what the scorer said of its answer."""
     lines = []
     for result in results:
-        text = result.answer.text
-        if text is None:
+        figures = _unsupported_figures(result)
+        if not figures:
             continue
+        # The scorer is not asked about a case with no right answer to compare with.
         if not result.case.relevant:
             verdict = "the documents cannot answer the case"
-        elif scorer(text, result.case):
+        elif scorer(result.answer.text or "", result.case):
             verdict = "the scorer accepted the answer"
         else:
             verdict = "the scorer refused the answer"
         lines += [
             f'  {result.case.id}: {figure.written} in "{figure.sentence}" ({verdict})'
-            for figure in _unsupported_figures(result)
+            for figure in figures
         ]
     return lines
+
+
+def _asked_once(scorer: AnswerScorer) -> AnswerScorer:
+    """Wrap a scorer so the report's lines reuse the verdicts the scores counted."""
+    verdicts: dict[tuple[str, EvalCase], bool] = {}
+
+    def asked_once(answer_text: str, case: EvalCase) -> bool:
+        key = (answer_text, case)
+        if key not in verdicts:
+            verdicts[key] = scorer(answer_text, case)
+        return verdicts[key]
+
+    return asked_once
 
 
 def _split_by_answerable(

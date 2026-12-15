@@ -42,6 +42,10 @@ def test_a_list_number_before_bracketed_text_that_is_no_marker_is_not_a_figure()
     assert values("1. [Send the form](/forms) within 5 days.") == [5]
 
 
+def test_a_list_number_before_a_marker_and_its_item_is_not_a_figure() -> None:
+    assert values("1. [1] Wait 5 days.\n2. [2][3] Send 3 forms.") == [5, 3]
+
+
 def test_a_time_is_read_as_two_figures() -> None:
     assert values("9:00") == [9, 0]
 

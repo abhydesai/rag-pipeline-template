@@ -9,16 +9,25 @@ from rag_pipeline.pipeline_types import Citation
 from rag_pipeline.read_figures import read_figures
 
 _MARKER = re.compile(r"\[(\d+)\]")
-# A sentence ends at a line break, or at a full stop, question mark or exclamation
-# mark before white space. Markers written after that mark, or at the start of the
-# next line, stay with the sentence. The full stop of an abbreviation of single
-# letters, such as "a.m.", is not an end: cut there, a time would be left in a piece
-# with no marker and checked against every cited passage.
+_MARKERS = r"(?:[ \t]*\[\d+\])"
+# The next line, when it holds markers and nothing else.
+_MARKER_LINE = rf"(?:\n{_MARKERS}+[ \t]*(?=\n|$))"
+# The last full stop of an abbreviation of single letters, such as "a.m.".
+_AFTER_ABBREVIATION = r"(?<=\b[A-Za-z]\.[A-Za-z])"
+# A sentence ends at a full stop, question mark or exclamation mark before white
+# space, and at a line break. Markers written after the mark on its line, or alone on
+# the next line, stay with the sentence. The full stop of an abbreviation ends a
+# sentence only before a marker, a capital letter or the end of the text: cut at the
+# "a.m." of "10:00 a.m. to 5:00 p.m. [1]", the first time would lose its marker.
 _SENTENCE_END = re.compile(
-    r"(?:(?<!\b[A-Za-z]\.[A-Za-z])\.|[!?])(?:\s*\[\d+\])*(?=\s|$)"
-    r"|\n(?![ \t]*\[\d+\])"
+    rf"(?:(?<!\b[A-Za-z]\.[A-Za-z])\.|[!?]){_MARKERS}*{_MARKER_LINE}?(?=\s|$)"
+    rf"|{_AFTER_ABBREVIATION}\.(?:{_MARKERS}+{_MARKER_LINE}?|{_MARKER_LINE})(?=\s|$)"
+    rf"|{_AFTER_ABBREVIATION}\.(?=\s+[A-Z]|\s*$)"
+    rf"|\n(?!{_MARKERS}+[ \t]*(?:\n|$))"
 )
-_LIST_NUMBER_ALONE = re.compile(r"\s*\d+[.)]")
+# A list number at the start of a line, with any markers written straight after it.
+_LIST_NUMBER = re.compile(rf"\s*\d+[.)]{_MARKERS}*")
+_TEXT_ON_THE_LINE = re.compile(r"[ \t]*\S")
 
 
 @dataclass(frozen=True)
@@ -66,12 +75,23 @@ def _sentences(text: str) -> list[str]:
     sentences = []
     start = 0
     for end in _SENTENCE_END.finditer(text):
-        # "1." at the start of a line is a list number, and its item follows it. In
-        # the middle of a line it is a sentence of its own, such as the reply "19.".
-        at_line_start = start == 0 or text[start - 1] == "\n"
-        if at_line_start and _LIST_NUMBER_ALONE.fullmatch(text, start, end.end()):
+        if _is_a_list_number(text, start, end.end()):
             continue
         sentences.append(text[start : end.end()].strip())
         start = end.end()
     sentences.append(text[start:].strip())
     return [sentence for sentence in sentences if sentence]
+
+
+def _is_a_list_number(text: str, start: int, end: int) -> bool:
+    """Say whether the piece is "1." at the start of a line, with its item after it.
+
+    Alone on its line, or in the middle of a line, such a piece is a sentence of its
+    own, as the reply "19. [1]" is.
+    """
+    at_line_start = start == 0 or text[start - 1] == "\n"
+    return (
+        at_line_start
+        and _LIST_NUMBER.fullmatch(text, start, end) is not None
+        and _TEXT_ON_THE_LINE.match(text, end) is not None
+    )

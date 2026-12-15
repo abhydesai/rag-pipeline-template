@@ -291,17 +291,19 @@ question the same way.
 | `9:00` | 9 and 0 |
 | `[2]`, a citation marker | Not read |
 | `5.2.1`, a number with two or more dots, such as a section number | Not read |
-| `1.` or `2)` at the start of a line with text after it, a list number | Not read |
+| `1.` or `2)` at the start of a line with text after it, a list number, also when a marker stands between the two | Not read |
 | `two weeks` | Not read |
 
 Two figures match when their values are equal. There is no tolerance and no unit
 conversion, because the model writes the answer from the passage.
 
 The answer is split into sentences at a full stop, question mark or exclamation mark
-followed by white space, and at line breaks. A marker written after the full stop, or
-at the start of the next line, belongs to the sentence before it. The full stop of an
-abbreviation of single letters, such as `a.m.`, does not end a sentence, so a time
-stays with its marker.
+followed by white space, and at line breaks. A marker written after the full stop on
+its line, or alone on the next line, belongs to the sentence before it. A marker after
+a blank line, or at the start of a line with text after it, belongs to the sentence
+that follows. The full stop of an abbreviation of single letters, such as `a.m.`, ends
+a sentence only before a marker, a capital letter or the end of the answer, so the
+first time of `10:00 a.m. to 5:00 p.m. [1]` stays with its marker.
 
 | The sentence | Its figures must be in |
 |---|---|
@@ -410,7 +412,9 @@ change with the chunker.
 - The report gives the two sets of scores and, per case, the highest score retrieved.
   The threshold is set from those.
 - The report lists each figure the figure check names, with its case, its sentence and
-  whether the scorer accepted the answer. A figure named in an answer the scorer
+  whether the scorer accepted the answer. For a case the documents cannot answer, the
+  line says that in place of a verdict. The scorer is asked once for each answer, and
+  the report's lines use the verdicts the scores counted. A figure named in an answer the scorer
   accepted is the place to look for a right answer the check marks wrongly. The check
   is given the question and the standalone question.
 - `quotes_not_in_documents` names each case with a quote that is not in its document.
@@ -556,11 +560,13 @@ Each rule is checked by one or more tests.
     number with two or more dots, a list number or a number written in words.
 31. `unsupported_figures` names a figure, with its sentence, when no passage that the
     sentence cites holds it. A sentence with two markers may take a figure from either
-    passage, and a marker after the full stop or on the next line belongs to the
-    sentence before it. A full stop of `a.m.` does not end a sentence.
+    passage. A marker after the full stop, or alone on the next line, belongs to the
+    sentence before it, and one after a blank line or before text does not. A full
+    stop of `a.m.` ends a sentence only before a marker, a capital letter or the end.
 32. A sentence with no marker is checked against every passage the answer cites.
 33. A figure of one of the questions is supported in every sentence.
 34. `figures_supported` is the share of the cases with an answer in which the figure
     check names no figure. An answer to a case the documents cannot answer counts, the
-    report names each such figure with its case, and a figure of the standalone
-    question is supported.
+    report names each such figure with its case and what the scorer said of the answer,
+    and a figure of the standalone question is supported. `format_report` asks the
+    scorer once for each answer.
