@@ -38,15 +38,34 @@ off when not given, and a fourth abstention, `unsupported_figure`, decided in
 |---|---|---|---|
 | 1 | Documents | This file, the decisions, and CC BY 4.0 for the example handbook and its cases | Merged, pull request 21 |
 | 2 | The check as functions | `read_figures.py` and `check_figures.py` with tests. Nothing calls them yet | Merged, pull request 22 |
-| 3 | The evaluation's score | `figures_supported` in `evaluate_pipeline.py`, the report and the spec, with the fixes from the review of step 2 | In review |
-| 4 | None | A run of the example's evaluation against the two real services, to read how often the check marks a right answer | Planned |
+| 3 | The evaluation's score | `figures_supported` in `evaluate_pipeline.py`, the report and the spec, with the fixes from the review of step 2 | Merged, pull request 23 |
+| 4 | None | A run of the example's evaluation against the two real services, to read how often the check marks a right answer | Done, 2026-12-15 |
 | 5 | The runtime check | The setting, the abstention, `answer_question`, the spec and the README | Planned, if step 4 allows |
 | 6 | Version | The changelog and the tag | Planned |
 
+## The run of step 4
+
+The example's 36 cases, once, on 2026-12-15, with `openai/gpt-6-luna` behind the
+gateway's `default` route.
+
+| What | Count |
+|---|---|
+| Answers with text | 28 |
+| Answers the check named a figure in | 1 |
+| Of those, answers that were right | 1 |
+| Answers the scorer refused | 2 |
+| Of those, answers the check named a figure in | 0 |
+
+The check named one figure, and its answer was right. The answer worked the figure
+out: `vacation-parttime` gave 91.2 hours as 152 × 24 ÷ 40, and the passage holds 152,
+24 and 40 but not 91.2. Neither of the two refused answers held a wrong figure, so the
+run shows no wrong answer that the check would have stopped.
+
 ## Open questions
 
-None.
+Whether to build step 5. As a runtime check it would abstain on an answer that works
+a figure out from the passage's figures.
 
 ## Notes for the next session
 
-Steps 1 and 2 are merged. Step 3 is in its pull request. Step 4 is next.
+Steps 1 to 3 are merged and step 4 is run. Step 5 waits for the open question.
