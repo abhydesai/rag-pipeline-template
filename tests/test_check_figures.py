@@ -56,9 +56,28 @@ def test_a_marker_after_the_full_stop_belongs_to_the_sentence_before_it() -> Non
     assert unsupported_figures(answer, cited, []) == ()
 
 
+def test_a_marker_on_the_next_line_belongs_to_the_sentence_before_it() -> None:
+    cited = citations("Leave is 19 days a year.", "The cap is 30 days.")
+
+    for answer in (
+        "You get 30 days.\n[1]\nThe cap is 30 days [2].",
+        "You get 30 days\n[1]\nThe cap is 30 days [2].",
+    ):
+        assert written(unsupported_figures(answer, cited, [])) == ["30"]
+
+
+def test_the_full_stops_of_an_abbreviation_do_not_cut_a_time_from_its_marker() -> None:
+    cited = citations(
+        "Office hours start at 9:00 a.m.", "The window starts at 10:00 a.m."
+    )
+    answer = "Office hours are 10:00 a.m. to 5:00 p.m. here [1]. The window is 10:00 [2]."
+
+    assert written(unsupported_figures(answer, cited, [])) == ["10", "5"]
+
+
 def test_a_sentence_with_no_marker_is_checked_against_every_cited_passage() -> None:
     cited = citations("Leave is 19 days a year.", "The cap is 30 days.")
-    answer = "You get 19 days, at most 30. That is 4 weeks. The rule is new [1]."
+    answer = "You get 19 days, at most 30. That is 4 weeks. It is new [1]. Ask [2]."
 
     assert written(unsupported_figures(answer, cited, [])) == ["4"]
 

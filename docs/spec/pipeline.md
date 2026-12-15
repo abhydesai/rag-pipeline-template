@@ -284,6 +284,7 @@ question the same way.
 |---|---|
 | `19 days`, `19.0 days` | 19 |
 | `1,299` | 1299 |
+| `.5 hours` | 0.5 |
 | `$1,500`, `50%` | 1500, 50 |
 | `90-day` | 90 |
 | `9:00` | 9 and 0 |
@@ -296,8 +297,10 @@ Two figures match when their values are equal. There is no tolerance and no unit
 conversion, because the model writes the answer from the passage.
 
 The answer is split into sentences at a full stop, question mark or exclamation mark
-followed by white space, and at line breaks. A marker written after the full stop
-belongs to the sentence before it.
+followed by white space, and at line breaks. A marker written after the full stop, or
+at the start of the next line, belongs to the sentence before it. The full stop of an
+abbreviation of single letters, such as `a.m.`, does not end a sentence, so a time
+stays with its marker.
 
 | The sentence | Its figures must be in |
 |---|---|
@@ -546,6 +549,7 @@ Each rule is checked by one or more tests.
     number with two or more dots, a list number or a number written in words.
 31. `unsupported_figures` names a figure, with its sentence, when no passage that the
     sentence cites holds it. A sentence with two markers may take a figure from either
-    passage, and a marker after the full stop belongs to the sentence before it.
+    passage, and a marker after the full stop or on the next line belongs to the
+    sentence before it. A full stop of `a.m.` does not end a sentence.
 32. A sentence with no marker is checked against every passage the answer cites.
 33. A figure of one of the questions is supported in every sentence.

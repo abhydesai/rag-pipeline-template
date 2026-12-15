@@ -10,8 +10,14 @@ from rag_pipeline.read_figures import read_figures
 
 _MARKER = re.compile(r"\[(\d+)\]")
 # A sentence ends at a line break, or at a full stop, question mark or exclamation
-# mark before white space. Markers written after that mark stay with the sentence.
-_SENTENCE_END = re.compile(r"[.!?](?:[ \t]*\[\d+\])*(?=\s|$)|\n")
+# mark before white space. Markers written after that mark, or at the start of the
+# next line, stay with the sentence. The full stop of an abbreviation of single
+# letters, such as "a.m.", is not an end: cut there, a time would be left in a piece
+# with no marker and checked against every cited passage.
+_SENTENCE_END = re.compile(
+    r"(?:(?<!\b[A-Za-z]\.[A-Za-z])\.|[!?])(?:\s*\[\d+\])*(?=\s|$)"
+    r"|\n(?![ \t]*\[\d+\])"
+)
 _LIST_NUMBER_ALONE = re.compile(r"\s*\d+[.)]")
 
 
