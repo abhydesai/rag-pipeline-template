@@ -143,3 +143,25 @@ built.
 - Rejected or not built: an email or forwarding address for reports, since the maintainer
   is one person; the Contributor Covenant, whose promise to investigate every report one
   person cannot keep.
+
+### 2026-12-15: an answer's figures are checked against its cited passages, in the pipeline
+
+- Why: a valid citation does not show that the passage supports the claim. A check that
+  each number of a sentence is in a passage the sentence cites needs no model call. It
+  takes the answer, its sentences and its markers, which only the pipeline holds. It is a
+  score of the evaluation first, and a way to abstain only if the evaluation shows that
+  it rarely marks a right answer.
+- Rejected or not built: the check inside the retrieval service, which never sees an
+  answer and whose number guard compares a query with a document; a call to that service
+  for reading numbers, which adds a request to the answer path for a function that needs
+  no service; a package shared by the two repos, with two users so far; unit conversion
+  and a tolerance, since the model writes the answer from the passage; figures worked out
+  from the passages, which need formulas written by hand per document.
+
+### 2026-12-15: the example handbook and its cases are under CC BY 4.0
+
+- Why: the handbook and the evaluation's cases are text and data, and the MIT license is
+  written for software. CC BY 4.0 lets anyone use them and says how to credit them. The
+  code, with the script that cuts the handbook into chapters, stays under MIT.
+- Rejected or not built: MIT for the whole repo, as before; a license that forbids
+  commercial use or changes.
