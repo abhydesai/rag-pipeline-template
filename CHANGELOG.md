@@ -8,6 +8,10 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- The evaluation has a new score, `figures_supported`: the share of answers in which
+  every number is in a passage its sentence cites. The report lists each figure that is
+  not, with its case and its sentence. `read_figures.py` and `check_figures.py` hold the
+  check, which makes no model call.
 - The example's handbook and the evaluation's cases are under CC BY 4.0, in
   `examples/handbook/LICENSE`. `examples/handbook/README.md` says how to credit them.
   The code stays under MIT.

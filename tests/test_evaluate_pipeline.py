@@ -1,4 +1,4 @@
-"""Rules 19 to 22: the scores worked by hand, the scorer, and the check of the quotes."""
+"""Rules 19 to 22 and 34: the scores worked by hand, the scorer and the quotes."""
 
 import json
 from dataclasses import replace
@@ -11,6 +11,7 @@ from rag_pipeline.evaluate_pipeline import (
     EvalCase,
     RelevantFact,
     RelevantPassage,
+    format_report,
     holds_required_text,
     load_eval_cases,
     quotes_not_in_documents,
@@ -100,6 +101,7 @@ def test_the_scores_equal_the_values_worked_by_hand() -> None:
     assert answers.abstained_when_unanswerable == pytest.approx(1 / 2)
     assert answers.answer_correct == pytest.approx(1 / 3)
     assert answers.citation_correct == pytest.approx(1 / 2)
+    assert answers.figures_supported == pytest.approx(1)
 
 
 def test_changing_only_the_answers_texts_leaves_the_retrieval_scores_unchanged() -> None:
@@ -124,6 +126,34 @@ def test_another_scorer_changes_answer_correct_and_no_other_score() -> None:
     # The abstention on an answerable case stays wrong under any scorer.
     assert other.answer_correct == pytest.approx(2 / 3)
     assert replace(other, answer_correct=built.answer_correct) == built
+
+
+def test_an_answer_with_a_figure_its_cited_passage_lacks_counts_against_figures() -> None:
+    results = made_up_results()
+    # The answer the documents cannot support counts too. Its passage says 9 days.
+    on_topic = results[-1]
+    results[-1] = CaseResult(
+        on_topic.case, replace(on_topic.answer, text="It takes 12 days [1].")
+    )
+
+    answers = score_answers(results, holds_required_text)
+    report = format_report(results, holds_required_text)
+
+    assert answers.figures_supported == pytest.approx(2 / 3)
+    assert 'on-topic: 12 in "It takes 12 days [1]."' in report
+
+
+def test_a_figure_of_the_standalone_question_is_supported() -> None:
+    repair = found("repair", "A repair takes longer after the warranty ends.", 0.9)
+    asked = result(
+        case("follow-up"), [repair], "After 5 years it takes longer [1].", repair
+    )
+    rewritten = replace(asked.answer, standalone_question="And a repair after 5 years?")
+
+    scores = score_answers([CaseResult(asked.case, rewritten)], holds_required_text)
+
+    assert scores.figures_supported == pytest.approx(1)
+    assert score_answers([asked], holds_required_text).figures_supported == 0
 
 
 def test_a_score_over_no_cases_is_none() -> None:

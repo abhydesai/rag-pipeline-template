@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 from rag_pipeline.answer_question import answer_question
+from rag_pipeline.check_figures import UnsupportedFigure, unsupported_figures
 from rag_pipeline.pipeline_types import Answer, Document, Pipeline, RetrievedChunk, Turn
 
 
@@ -73,6 +74,7 @@ class AnswerScores:
     abstained_when_unanswerable: float | None
     answer_correct: float | None
     citation_correct: float | None
+    figures_supported: float | None
 
 
 def load_eval_cases(path: Path) -> list[EvalCase]:
@@ -153,6 +155,8 @@ def score_answers(results: Sequence[CaseResult], scorer: AnswerScorer) -> Answer
     """Score the answers and the abstentions, with the scorer for correctness."""
     answerable, unanswerable = _split_by_answerable(results)
     answered = [result for result in answerable if result.answer.text is not None]
+    # The figures are checked in every answer, also one the documents cannot support.
+    with_text = [result for result in results if result.answer.text is not None]
 
     def correct(result: CaseResult) -> bool:
         # An abstention on a case the documents answer counts as wrong.
@@ -166,6 +170,7 @@ def score_answers(results: Sequence[CaseResult], scorer: AnswerScorer) -> Answer
         ),
         answer_correct=_mean(answerable, correct),
         citation_correct=_mean(answered, _cites_a_relevant_passage),
+        figures_supported=_mean(with_text, lambda r: not _unsupported_figures(r)),
     )
 
 
@@ -177,6 +182,8 @@ def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str:
     lines += [f"  {name}: {_shown(value)}" for name, value in vars(retrieval).items()]
     lines += ["Answers"]
     lines += [f"  {name}: {_shown(value)}" for name, value in vars(answers).items()]
+    lines += ["Figures that no passage cited in their sentence holds"]
+    lines += _unsupported_figure_lines(results, scorer) or ["  none"]
     lines += ["Highest score retrieved per case, to set the threshold from"]
     for result in results:
         scores = [found.score for found in result.answer.retrieved]
@@ -186,6 +193,28 @@ def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str:
             f"  {result.case.id}: {_shown(max(scores, default=None))} ({kind}, {outcome})"
         )
     return "\n".join(lines)
+
+
+def _unsupported_figure_lines(
+    results: Sequence[CaseResult], scorer: AnswerScorer
+) -> list[str]:
+    """Give one line per unsupported figure, with what the scorer said of its answer."""
+    lines = []
+    for result in results:
+        text = result.answer.text
+        if text is None:
+            continue
+        if not result.case.relevant:
+            verdict = "the documents cannot answer the case"
+        elif scorer(text, result.case):
+            verdict = "the scorer accepted the answer"
+        else:
+            verdict = "the scorer refused the answer"
+        lines += [
+            f'  {result.case.id}: {figure.written} in "{figure.sentence}" ({verdict})'
+            for figure in _unsupported_figures(result)
+        ]
+    return lines
 
 
 def _split_by_answerable(
@@ -243,6 +272,14 @@ def _cites_a_relevant_passage(result: CaseResult) -> bool:
         for citation in result.answer.citations
         for fact in result.case.relevant
     )
+
+
+def _unsupported_figures(result: CaseResult) -> tuple[UnsupportedFigure, ...]:
+    answer = result.answer
+    # The rewrite can bring a figure of an earlier turn into the standalone question.
+    questions = (answer.question, answer.standalone_question)
+    # An abstention has no text, and so no figures.
+    return unsupported_figures(answer.text or "", answer.citations, questions)
 
 
 def _shown(value: float | None) -> str:
