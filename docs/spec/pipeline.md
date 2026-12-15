@@ -23,6 +23,8 @@ The package is `rag_pipeline`.
 | `prompts.py` | The rewrite instructions and the answer instructions, as data |
 | `rewrite_question.py` | A follow-up and the earlier turns into a standalone question |
 | `answer_question.py` | The path of one question: rewrite, retrieve, threshold, generate, check |
+| `read_figures.py` | The numbers written in digits in a text, each with its value |
+| `check_figures.py` | The figures of an answer that no passage cited in their sentence holds |
 | `evaluate_pipeline.py` | The evaluation: the cases, the run, the two sets of scores and the scorer |
 | `load_documents.py` | The `.md` and `.txt` files of a folder as documents |
 | `pipeline_settings.py` | The settings read from the environment, and the pipeline built from them |
@@ -245,6 +247,71 @@ def answer_question(
   number used.
 - The answer's format comes from the prompt. The gateway refuses a request that asks
   for JSON output.
+
+## The figure check
+
+A valid citation shows that a passage was given to the model, and not that the passage
+supports the claim. The figure check names each number of an answer that is in no
+passage its sentence cites. It makes no model call. No other module calls it yet.
+
+```python
+# read_figures.py
+@dataclass(frozen=True)
+class Figure:
+    written: str  # as in the text, such as "1,299"
+    value: Decimal
+
+
+def read_figures(text: str) -> list[Figure]: ...
+
+
+# check_figures.py
+@dataclass(frozen=True)
+class UnsupportedFigure:
+    written: str
+    sentence: str  # the sentence of the answer that holds it
+
+
+def unsupported_figures(
+    answer_text: str, citations: Sequence[Citation], questions: Sequence[str]
+) -> tuple[UnsupportedFigure, ...]: ...
+```
+
+A figure is a number written in digits. `read_figures` reads an answer, a passage and a
+question the same way.
+
+| Text | Read as |
+|---|---|
+| `19 days`, `19.0 days` | 19 |
+| `1,299` | 1299 |
+| `$1,500`, `50%` | 1500, 50 |
+| `90-day` | 90 |
+| `9:00` | 9 and 0 |
+| `[2]`, a citation marker | Not read |
+| `5.2.1`, a number with two or more dots, such as a section number | Not read |
+| `1.` or `2)` at the start of a line with text after it, a list number | Not read |
+| `two weeks` | Not read |
+
+Two figures match when their values are equal. There is no tolerance and no unit
+conversion, because the model writes the answer from the passage.
+
+The answer is split into sentences at a full stop, question mark or exclamation mark
+followed by white space, and at line breaks. A marker written after the full stop
+belongs to the sentence before it.
+
+| The sentence | Its figures must be in |
+|---|---|
+| Has one or more markers | One of the passages it cites |
+| Has no marker | One of the passages the answer cites |
+
+- A figure that is in one of the questions given is supported in every sentence. The
+  caller gives the question and the standalone question, so an answer to "Are the 48
+  sick hours included in my 19 vacation days?" may repeat 19 when its passage does not
+  hold it.
+- A figure the model works out, such as a sum of two cited figures, is named as
+  unsupported.
+- A figure of the passage attached to the wrong item is not named.
+- A number written in words is not read, in the answer or in the passage.
 
 ## The evaluation
 
@@ -474,3 +541,11 @@ Each rule is checked by one or more tests.
     shorter fence.
 29. One long file, many files with headings and plain files are indexed by the same
     reader and chunker, each chunk under its document's id.
+30. `read_figures` reads a number with its commas, signs and units left out, gives two
+    ways to write one number equal values, and does not read a citation marker, a
+    number with two or more dots, a list number or a number written in words.
+31. `unsupported_figures` names a figure, with its sentence, when no passage that the
+    sentence cites holds it. A sentence with two markers may take a figure from either
+    passage, and a marker after the full stop belongs to the sentence before it.
+32. A sentence with no marker is checked against every passage the answer cites.
+33. A figure of one of the questions is supported in every sentence.
