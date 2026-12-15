@@ -165,3 +165,15 @@ built.
   code, with the script that cuts the handbook into chapters, stays under MIT.
 - Rejected or not built: MIT for the whole repo, as before; a license that forbids
   commercial use or changes.
+
+### 2026-12-15: the figure check stays a score of the evaluation and is not a way to abstain
+
+- Why: the example's evaluation was run once against the two real services, 36 cases
+  with a small model. The check named a figure in one of the 28 answers, and that answer
+  was right: it worked 91.2 hours out as 152 × 24 ÷ 40, and the passage holds 152, 24
+  and 40 but not 91.2. The scorer refused two answers, and neither held a wrong figure.
+  At answer time the check would have refused one right answer and stopped no wrong one.
+  In the evaluation's report a person reads the named figure and judges it.
+- Rejected or not built: a setting, off when not given, that abstains with a fourth
+  reason when a figure is not in a cited passage; reading a figure worked out from the
+  passage's figures as supported, which needs the sums a model may do written by hand.

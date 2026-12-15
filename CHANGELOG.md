@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+## 2026-12-15
+
 - The evaluation has a new score, `figures_supported`: the share of answers in which
   every number is in a passage its sentence cites. The report lists each figure that is
   not, with its case and its sentence. `read_figures.py` and `check_figures.py` hold the
@@ -19,7 +21,6 @@ the same day adds a number, as in `2026-12-04.1`.
   breaks first as the pipeline grows, the sign of it, and where each fix attaches.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template, from agent-repo-template 2026-12-06.1.
-
 - A case's relevant fact can list every passage that states it, as
   `{"any_of": [...]}`, and any one of them counts for recall, reciprocal rank and
   citations. Four of the example's cases name each section of the handbook that
