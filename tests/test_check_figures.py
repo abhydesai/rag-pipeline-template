@@ -92,3 +92,10 @@ def test_a_figure_worked_out_from_the_passage_is_named() -> None:
     assert written(unsupported_figures("That is 19 days in all [1].", cited, [])) == [
         "19"
     ]
+
+
+def test_a_number_that_is_a_sentence_of_its_own_in_a_line_is_checked() -> None:
+    cited = citations("Leave is 19 days a year.")
+    answer = "How many days? 15. That is the rule [1]."
+
+    assert unsupported_figures(answer, cited, []) == (UnsupportedFigure("15", "15."),)

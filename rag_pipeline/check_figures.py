@@ -60,8 +60,10 @@ def _sentences(text: str) -> list[str]:
     sentences = []
     start = 0
     for end in _SENTENCE_END.finditer(text):
-        # "1." at the start of a line is a list number, and its item follows it.
-        if _LIST_NUMBER_ALONE.fullmatch(text, start, end.end()):
+        # "1." at the start of a line is a list number, and its item follows it. In
+        # the middle of a line it is a sentence of its own, such as the reply "19.".
+        at_line_start = start == 0 or text[start - 1] == "\n"
+        if at_line_start and _LIST_NUMBER_ALONE.fullmatch(text, start, end.end()):
             continue
         sentences.append(text[start : end.end()].strip())
         start = end.end()
