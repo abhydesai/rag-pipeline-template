@@ -227,7 +227,8 @@ fix and where it attaches in
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `rag_pipeline/` | The package: one module per part, named in `docs/spec/pipeline.md` |
-| `examples/handbook/` | The example's handbook, its chapters, the script that cuts them and the evaluation's cases |
+| `examples/handbook/` | The example's handbook, its chapters, the script that cuts them and the evaluation's cases. Its `README.md` says how to credit them |
 | `.env.example` | The names of what the pipeline reads from the environment |
 | `CHANGELOG.md` | What changed in each version |
-| `LICENSE` | The MIT license |
+| `LICENSE` | The MIT license, for the code |
+| `examples/handbook/LICENSE` | The CC BY 4.0 license, for the example's handbook and the evaluation's cases |

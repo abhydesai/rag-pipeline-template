@@ -15,6 +15,8 @@ pipeline serves a help centre or a set of contracts when the documents are chang
 | `examples/handbook/split_handbook_into_chapters.py` | The script that writes the handbook's chapters as files |
 | `examples/handbook/chapters/` | One Markdown file per top-level heading of the handbook, the folder that is indexed |
 | `examples/handbook/eval_cases.jsonl` | The evaluation's questions, one case per line |
+| `examples/handbook/README.md` | That the handbook and the cases are made up, their license and how to credit them |
+| `examples/handbook/LICENSE` | The CC BY 4.0 license, for the handbook, its chapters and the cases |
 
 The handbook was written once with a language model and is committed. The repo holds no
 code that writes it, and no test reads it.
