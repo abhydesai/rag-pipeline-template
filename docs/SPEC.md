@@ -57,7 +57,8 @@ Update this section in the change that builds a part.
   headings, indexing,
   replacing and deleting a document by its id, the clients of the retrieval service
   and the LLM gateway, the prompts, rewriting and answering a question, the
-  evaluation, the settings, the loader of documents and the commands. The example:
+  evaluation with its figure check, the settings, the loader of documents and the
+  commands. The example:
   the handbook, the script that cuts it into chapters, the chapters and the 36
   evaluation cases, the run against the two real services, and the README.
 
@@ -156,6 +157,7 @@ documents can and cannot answer.
 | Creating the collection when it is absent | Extra |
 | A command line: `index`, `delete`, `chat` and `evaluate` | Extra |
 | A check, before an evaluation, that each expected quote is in its document | Extra |
+| A score of the evaluation for the answers whose figures are all in the passages their sentences cite | Extra |
 
 ## Not built, and where each attaches
 
@@ -171,7 +173,7 @@ documents can and cannot answer.
 | Syncing a folder: removing documents whose files are gone, skipping unchanged ones | The `index` command |
 | A document of more than 1,000 chunks | `index_documents`, with a stored list of chunk ids per document |
 | Two writers on one collection at once | A lock around `index_documents` |
-| A check that a cited passage supports the claim | `answer_question`, after the citation check |
+| A check at answer time that a cited passage supports the claim. The evaluation scores an answer's figures against its cited passages, and nothing checks a claim in words | `answer_question`, after the citation check |
 | An entailment model or a model as judge for answer correctness | The answer scorer of the evaluation |
 | Setting the threshold automatically | `evaluate_pipeline`, from the scores it prints |
 | Failing CI on the evaluation's scores | The `evaluate` command |

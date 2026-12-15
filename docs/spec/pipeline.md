@@ -252,7 +252,8 @@ def answer_question(
 
 A valid citation shows that a passage was given to the model, and not that the passage
 supports the claim. The figure check names each number of an answer that is in no
-passage its sentence cites. It makes no model call. No other module calls it yet.
+passage its sentence cites. It makes no model call. The evaluation calls it, and
+`answer_question` does not.
 
 ```python
 # read_figures.py
@@ -284,20 +285,25 @@ question the same way.
 |---|---|
 | `19 days`, `19.0 days` | 19 |
 | `1,299` | 1299 |
+| `.5 hours` | 0.5 |
 | `$1,500`, `50%` | 1500, 50 |
 | `90-day` | 90 |
 | `9:00` | 9 and 0 |
 | `[2]`, a citation marker | Not read |
 | `5.2.1`, a number with two or more dots, such as a section number | Not read |
-| `1.` or `2)` at the start of a line with text after it, a list number | Not read |
+| `1.` or `2)` at the start of a line with text after it, a list number, also when a marker stands between the two | Not read |
 | `two weeks` | Not read |
 
 Two figures match when their values are equal. There is no tolerance and no unit
 conversion, because the model writes the answer from the passage.
 
 The answer is split into sentences at a full stop, question mark or exclamation mark
-followed by white space, and at line breaks. A marker written after the full stop
-belongs to the sentence before it.
+followed by white space, and at line breaks. A marker written after the full stop on
+its line, or alone on the next line, belongs to the sentence before it. A marker after
+a blank line, or at the start of a line with text after it, belongs to the sentence
+that follows. The full stop of an abbreviation of single letters, such as `a.m.`, ends
+a sentence only before a marker, a capital letter or the end of the answer, so the
+first time of `10:00 a.m. to 5:00 p.m. [1]` stays with its marker.
 
 | The sentence | Its figures must be in |
 |---|---|
@@ -308,6 +314,10 @@ belongs to the sentence before it.
   caller gives the question and the standalone question, so an answer to "Are the 48
   sick hours included in my 19 vacation days?" may repeat 19 when its passage does not
   hold it.
+- The check names some right figures and misses some wrong ones, and no rule for the
+  cut removes both. The cut into sentences covers an answer written as the prompt
+  asks, with a marker after each statement. In another layout, such as a marker alone
+  on a line after a blank line, a figure can be checked against every cited passage.
 - A figure the model works out, such as a sum of two cited figures, is named as
   unsupported.
 - A figure of the passage attached to the wrong item is not named.
@@ -362,6 +372,7 @@ class AnswerScores:
     abstained_when_unanswerable: float | None
     answer_correct: float | None
     citation_correct: float | None
+    figures_supported: float | None
 
 
 def load_eval_cases(path: Path) -> list[EvalCase]: ...
@@ -393,6 +404,7 @@ change with the chunker.
 | `abstained_when_unanswerable` | Unanswerable cases | The share that got an abstention |
 | `answer_correct` | Answerable cases | The share the scorer accepts. An abstention counts as wrong |
 | `citation_correct` | Answerable cases that got an answer | The share with at least one citation that matches a relevant fact |
+| `figures_supported` | Cases that got an answer, answerable or not | The share with no figure that the figure check names |
 
 - The retrieval scores are computed from the chunks retrieved, before the threshold and
   the model. The answer scores are computed from the answers. One run gives both.
@@ -403,6 +415,12 @@ change with the chunker.
 - A score over no cases is `None`.
 - The report gives the two sets of scores and, per case, the highest score retrieved.
   The threshold is set from those.
+- The report lists each figure the figure check names, with its case, its sentence and
+  whether the scorer accepted the answer. For a case the documents cannot answer, the
+  line says that in place of a verdict. The scorer is asked once for each answer, and
+  the report's lines use the verdicts the scores counted. A figure named in an answer the scorer
+  accepted is the place to look for a right answer the check marks wrongly. The check
+  is given the question and the standalone question.
 - `quotes_not_in_documents` names each case with a quote that is not in its document.
   The `evaluate` command runs it first and stops when it names any, so a set of cases
   that no longer fits the documents cannot give scores of zero unnoticed.
@@ -546,6 +564,13 @@ Each rule is checked by one or more tests.
     number with two or more dots, a list number or a number written in words.
 31. `unsupported_figures` names a figure, with its sentence, when no passage that the
     sentence cites holds it. A sentence with two markers may take a figure from either
-    passage, and a marker after the full stop belongs to the sentence before it.
+    passage. A marker after the full stop, or alone on the next line, belongs to the
+    sentence before it, and one after a blank line or before text does not. A full
+    stop of `a.m.` ends a sentence only before a marker, a capital letter or the end.
 32. A sentence with no marker is checked against every passage the answer cites.
 33. A figure of one of the questions is supported in every sentence.
+34. `figures_supported` is the share of the cases with an answer in which the figure
+    check names no figure. An answer to a case the documents cannot answer counts, the
+    report names each such figure with its case and what the scorer said of the answer,
+    and a figure of the standalone question is supported. `format_report` asks the
+    scorer once for each answer.

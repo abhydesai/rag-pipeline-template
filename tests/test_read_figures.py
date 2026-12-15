@@ -38,6 +38,23 @@ def test_a_list_number_at_the_start_of_a_line_is_not_a_figure() -> None:
     assert values(text) == [5, 3]
 
 
+def test_a_list_number_before_bracketed_text_that_is_no_marker_is_not_a_figure() -> None:
+    assert values("1. [Send the form](/forms) within 5 days.") == [5]
+
+
+def test_a_list_number_before_a_marker_and_its_item_is_not_a_figure() -> None:
+    assert values("1. [1] Wait 5 days.\n2. [2][3] Send 3 forms.") == [5, 3]
+
+
+def test_a_time_is_read_as_two_figures() -> None:
+    assert values("9:00") == [9, 0]
+
+
+def test_a_decimal_without_a_leading_zero_has_the_value_of_one_with_it() -> None:
+    assert values(".5 hours") == values("0.5 hours") != values("5 hours")
+    assert values("form No.5") == [5]
+
+
 def test_a_number_that_starts_a_line_without_text_after_it_is_a_figure() -> None:
     assert values("19. [1]") == [19]
     assert values("19 days are given.") == [19]

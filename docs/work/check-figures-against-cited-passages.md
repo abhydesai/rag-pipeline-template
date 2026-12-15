@@ -23,9 +23,8 @@ figure, which passages a sentence is checked against, and the types and function
 
 ### The evaluation's score
 
-`AnswerScores` gains `figures_supported`: over the cases that got an answer, the share
-with no unsupported figure. The report lists each unsupported figure with its case and
-its sentence, and says whether the scorer accepted that answer.
+Built in step 3. "The evaluation" in `docs/spec/pipeline.md` holds `figures_supported`
+and what the report lists.
 
 ### The runtime check
 
@@ -38,8 +37,8 @@ off when not given, and a fourth abstention, `unsupported_figure`, decided in
 | Step | Pull request | What it holds | Status |
 |---|---|---|---|
 | 1 | Documents | This file, the decisions, and CC BY 4.0 for the example handbook and its cases | Merged, pull request 21 |
-| 2 | The check as functions | `read_figures.py` and `check_figures.py` with tests. Nothing calls them yet | In review |
-| 3 | The evaluation's score | `figures_supported` in `evaluate_pipeline.py`, the report and the spec | Planned |
+| 2 | The check as functions | `read_figures.py` and `check_figures.py` with tests. Nothing calls them yet | Merged, pull request 22 |
+| 3 | The evaluation's score | `figures_supported` in `evaluate_pipeline.py`, the report and the spec, with the fixes from the review of step 2 | In review |
 | 4 | None | A run of the example's evaluation against the two real services, to read how often the check marks a right answer | Planned |
 | 5 | The runtime check | The setting, the abstention, `answer_question`, the spec and the README | Planned, if step 4 allows |
 | 6 | Version | The changelog and the tag | Planned |
@@ -50,4 +49,4 @@ None.
 
 ## Notes for the next session
 
-Step 1 is merged. Step 2 is in its pull request. Step 3 is next.
+Steps 1 and 2 are merged. Step 3 is in its pull request. Step 4 is next.

@@ -1,4 +1,4 @@
-"""Rules 19 to 22: the scores worked by hand, the scorer, and the check of the quotes."""
+"""Rules 19 to 22 and 34: the scores worked by hand, the scorer and the quotes."""
 
 import json
 from dataclasses import replace
@@ -11,6 +11,7 @@ from rag_pipeline.evaluate_pipeline import (
     EvalCase,
     RelevantFact,
     RelevantPassage,
+    format_report,
     holds_required_text,
     load_eval_cases,
     quotes_not_in_documents,
@@ -100,6 +101,7 @@ def test_the_scores_equal_the_values_worked_by_hand() -> None:
     assert answers.abstained_when_unanswerable == pytest.approx(1 / 2)
     assert answers.answer_correct == pytest.approx(1 / 3)
     assert answers.citation_correct == pytest.approx(1 / 2)
+    assert answers.figures_supported == pytest.approx(1)
 
 
 def test_changing_only_the_answers_texts_leaves_the_retrieval_scores_unchanged() -> None:
@@ -124,6 +126,78 @@ def test_another_scorer_changes_answer_correct_and_no_other_score() -> None:
     # The abstention on an answerable case stays wrong under any scorer.
     assert other.answer_correct == pytest.approx(2 / 3)
     assert replace(other, answer_correct=built.answer_correct) == built
+
+
+def test_an_answer_with_a_figure_its_cited_passage_lacks_counts_against_figures() -> None:
+    results = made_up_results()
+    # The answer the documents cannot support counts too. Its passage says 9 days.
+    on_topic = results[-1]
+    results[-1] = CaseResult(
+        on_topic.case, replace(on_topic.answer, text="It takes 12 days [1].")
+    )
+
+    answers = score_answers(results, holds_required_text)
+    report = format_report(results, holds_required_text)
+
+    assert answers.figures_supported == pytest.approx(2 / 3)
+    assert 'on-topic: 12 in "It takes 12 days [1]."' in report
+
+
+def test_the_report_says_what_the_scorer_said_of_an_answer_with_such_a_figure() -> None:
+    warranty = found("warranty", "The pump's warranty is 31 months.", 0.9)
+    results = [
+        # The required text is in the answer, and 3 is in no passage.
+        result(
+            case("accepted", ("warranty", "31 months"), required="31"),
+            [warranty],
+            "It is 31 months, or 3 years [1].",
+            warranty,
+        ),
+        result(
+            case("refused", ("warranty", "31 months"), required="31"),
+            [warranty],
+            "It is 13 months [1].",
+            warranty,
+        ),
+        result(case("on-topic"), [warranty], "It is 13 months [1].", warranty),
+    ]
+
+    report = format_report(results, holds_required_text)
+
+    assert "accepted: 3 in" in report and "(the scorer accepted the answer)" in report
+    assert 'refused: 13 in "It is 13 months [1]." (the scorer refused' in report
+    assert 'on-topic: 13 in "It is 13 months [1]." (the documents cannot' in report
+
+
+def test_the_report_asks_the_scorer_once_for_each_answer() -> None:
+    asked: list[str] = []
+
+    def scorer(answer_text: str, case: EvalCase) -> bool:
+        asked.append(case.id)
+        return True
+
+    results = made_up_results()
+    # An answerable case whose answer holds a figure that is in no passage.
+    results[0] = CaseResult(
+        results[0].case, replace(results[0].answer, text="It is 13 months [1].")
+    )
+
+    format_report(results, scorer)
+
+    assert asked == ["two-facts", "wrong-document"]
+
+
+def test_a_figure_of_the_standalone_question_is_supported() -> None:
+    repair = found("repair", "A repair takes longer after the warranty ends.", 0.9)
+    asked = result(
+        case("follow-up"), [repair], "After 5 years it takes longer [1].", repair
+    )
+    rewritten = replace(asked.answer, standalone_question="And a repair after 5 years?")
+
+    scores = score_answers([CaseResult(asked.case, rewritten)], holds_required_text)
+
+    assert scores.figures_supported == pytest.approx(1)
+    assert score_answers([asked], holds_required_text).figures_supported == 0
 
 
 def test_a_score_over_no_cases_is_none() -> None:

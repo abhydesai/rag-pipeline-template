@@ -6,12 +6,15 @@ from decimal import Decimal
 
 # Digits that are not a figure: a citation marker, a list number at the start of a
 # line, and a number with two or more dots, such as the section number 5.2.1. A list
-# number is followed by text, so a short reply such as "19. [1]" keeps its figure.
+# number is followed by text, after any markers, so a short reply such as "19. [1]"
+# keeps its figure.
 _NOT_A_FIGURE = re.compile(
-    r"\[-?\d+\]|^[ \t]*\d+[.)](?=[ \t]+[^\s\[])|\d+(?:\.\d+){2,}", re.MULTILINE
+    r"\[-?\d+\]|^[ \t]*\d+[.)](?=[ \t]+(?:\[\d+\][ \t]*)*(?!\[\d+\])[^\s.!?])|\d+(?:\.\d+){2,}",
+    re.MULTILINE,
 )
-# A number with thousands commas, or a plain one, each with an optional decimal part.
-_NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?")
+# A number with thousands commas, or a plain one, each with an optional decimal part,
+# or a decimal part alone, such as ".5". The 5 of "No.5" is a plain number.
+_NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?|(?<![\w.])\.\d+")
 
 
 @dataclass(frozen=True)
