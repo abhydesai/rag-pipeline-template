@@ -61,6 +61,7 @@ def test_a_marker_on_the_next_line_belongs_to_the_sentence_before_it() -> None:
 
     for answer in (
         "You get 30 days.\n[1]\nThe cap is 30 days [2].",
+        "You get 30 days.  \n[1]\nThe cap is 30 days [2].",
         "You get 30 days\n[1]\nThe cap is 30 days [2].",
     ):
         assert written(unsupported_figures(answer, cited, [])) == ["30"]
@@ -109,7 +110,8 @@ def test_a_list_number_with_a_marker_before_its_item_is_not_checked() -> None:
     answer = "1. [1] Leave is 19 days.\n2. [2] Sick time is 48 hours."
 
     assert unsupported_figures(answer, cited, []) == ()
-    assert written(unsupported_figures("19. [1]", citations("No figure."), [])) == ["19"]
+    for reply in ("19. [1]", "19. [1]."):
+        assert written(unsupported_figures(reply, citations("No figure."), [])) == ["19"]
 
 
 def test_a_sentence_with_no_marker_is_checked_against_every_cited_passage() -> None:

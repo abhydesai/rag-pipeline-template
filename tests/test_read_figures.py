@@ -52,6 +52,7 @@ def test_a_time_is_read_as_two_figures() -> None:
 
 def test_a_decimal_without_a_leading_zero_has_the_value_of_one_with_it() -> None:
     assert values(".5 hours") == values("0.5 hours") != values("5 hours")
+    assert values("form No.5") == [5]
 
 
 def test_a_number_that_starts_a_line_without_text_after_it_is_a_figure() -> None:

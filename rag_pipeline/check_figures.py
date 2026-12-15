@@ -11,7 +11,7 @@ from rag_pipeline.read_figures import read_figures
 _MARKER = re.compile(r"\[(\d+)\]")
 _MARKERS = r"(?:[ \t]*\[\d+\])"
 # The next line, when it holds markers and nothing else.
-_MARKER_LINE = rf"(?:\n{_MARKERS}+[ \t]*(?=\n|$))"
+_MARKER_LINE = rf"(?:[ \t]*\n{_MARKERS}+[ \t]*(?=\n|$))"
 # The last full stop of an abbreviation of single letters, such as "a.m.".
 _AFTER_ABBREVIATION = r"(?<=\b[A-Za-z]\.[A-Za-z])"
 # A sentence ends at a full stop, question mark or exclamation mark before white
@@ -45,7 +45,8 @@ def unsupported_figures(
 
     The check reads numbers written in digits and compares their values. A figure the
     model works out from the passages is named, and a figure of the passage that is
-    attached to the wrong item is not.
+    attached to the wrong item is not. The cut into sentences covers an answer written
+    as the prompt asks, with a marker after each statement, and not every layout.
     """
     passages = {citation.marker: citation.source.chunk.text for citation in citations}
     in_questions = _values(questions)

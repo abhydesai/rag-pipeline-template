@@ -314,6 +314,10 @@ first time of `10:00 a.m. to 5:00 p.m. [1]` stays with its marker.
   caller gives the question and the standalone question, so an answer to "Are the 48
   sick hours included in my 19 vacation days?" may repeat 19 when its passage does not
   hold it.
+- The check names some right figures and misses some wrong ones, and no rule for the
+  cut removes both. The cut into sentences covers an answer written as the prompt
+  asks, with a marker after each statement. In another layout, such as a marker alone
+  on a line after a blank line, a figure can be checked against every cited passage.
 - A figure the model works out, such as a sum of two cited figures, is named as
   unsupported.
 - A figure of the passage attached to the wrong item is not named.

@@ -9,12 +9,12 @@ from decimal import Decimal
 # number is followed by text, after any markers, so a short reply such as "19. [1]"
 # keeps its figure.
 _NOT_A_FIGURE = re.compile(
-    r"\[-?\d+\]|^[ \t]*\d+[.)](?=[ \t]+(?:\[\d+\][ \t]*)*(?!\[\d+\])\S)|\d+(?:\.\d+){2,}",
+    r"\[-?\d+\]|^[ \t]*\d+[.)](?=[ \t]+(?:\[\d+\][ \t]*)*(?!\[\d+\])[^\s.!?])|\d+(?:\.\d+){2,}",
     re.MULTILINE,
 )
 # A number with thousands commas, or a plain one, each with an optional decimal part,
-# or a decimal part alone, such as ".5".
-_NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?|(?<![\d.])\.\d+")
+# or a decimal part alone, such as ".5". The 5 of "No.5" is a plain number.
+_NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?|(?<![\w.])\.\d+")
 
 
 @dataclass(frozen=True)
