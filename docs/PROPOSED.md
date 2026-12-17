@@ -23,14 +23,6 @@ fix or a change that someone raised and that may or may not be done.
 
 ## List
 
-### 2026-12-17: a document's earlier chunks are removed with a delete by filter, once the retrieval service has one
-
-- Why: a replace is an upsert and then a delete of a fixed range of ids. Between the two
-  requests, and after a delete that fails, a search finds the new chunks and what is left
-  of the earlier version together. The range also caps a document at 1,000 chunks. This
-  would replace the 2026-12-05 entry on deleting a fixed range of ids in
-  `docs/DECISIONS.md`.
-
 ### 2026-12-17: the score threshold is optional, so that the search mode is a setting
 
 - Why: the threshold is the reason the pipeline searches in vector mode only, since a
