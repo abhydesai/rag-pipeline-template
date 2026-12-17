@@ -22,11 +22,3 @@ fix or a change that someone raised and that may or may not be done.
 ```
 
 ## List
-
-### 2026-12-17: the score threshold is optional, so that the search mode is a setting
-
-- Why: the threshold is the reason the pipeline searches in vector mode only, since a
-  hybrid score cannot take one. Search by words matters for names, codes and clause
-  numbers, and the model's own decline already catches a passage that lacks the answer.
-  This would replace the 2026-12-05 entry "the search is in vector mode, and the
-  threshold has no default" in `docs/DECISIONS.md`.
