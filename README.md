@@ -226,6 +226,7 @@ fix and where it attaches in
 | `docs/spec/example-handbook.md` | What the example's handbook and the evaluation's questions must contain |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
+| `docs/work/replace-a-document-by-filter.md` | The work in progress: a replace deletes a document's chunks by a filter, then upserts |
 | `rag_pipeline/` | The package: one module per part, named in `docs/spec/pipeline.md` |
 | `examples/handbook/` | The example's handbook, its chapters, the script that cuts them and the evaluation's cases. Its `README.md` says how to credit them |
 | `.env.example` | The names of what the pipeline reads from the environment |
