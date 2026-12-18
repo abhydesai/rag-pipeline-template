@@ -29,6 +29,8 @@ class RetrievalServiceStore:
 
     def upsert(self, chunks: Sequence[Chunk]) -> None:
         """Write the chunks in one request, which the service takes whole or not."""
+        # `delete` filters on the `document_id` in a chunk's metadata, which
+        # `index_document` sets on every chunk it builds.
         documents = [
             {"id": chunk.id, "text": chunk.text, "metadata": dict(chunk.metadata)}
             for chunk in chunks
