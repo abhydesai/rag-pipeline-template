@@ -395,7 +395,9 @@ def score_retrieval(results: Sequence[CaseResult]) -> RetrievalScores: ...
 def score_answers(
     results: Sequence[CaseResult], scorer: AnswerScorer
 ) -> AnswerScores: ...
-def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str: ...
+def format_report(
+    results: Sequence[CaseResult], scorer: AnswerScorer, *, has_threshold: bool = True
+) -> str: ...
 ```
 
 A case is answerable when it has at least one relevant fact. A fact the documents
@@ -426,7 +428,8 @@ change with the chunker.
 - A score over no cases is `None`.
 - The report gives the two sets of scores and, per case, the highest score retrieved.
   The threshold is set from those. `format_report` takes `has_threshold`: when it is
-  false the report leaves out `stopped_at_threshold`, which would always be 0.
+  false the report leaves out `stopped_at_threshold`, which then measures no
+  threshold. It is true when not given.
 - The report lists each figure the figure check names, with its case, its sentence and
   whether the scorer accepted the answer. For a case the documents cannot answer, the
   line says that in place of a verdict. The scorer is asked once for each answer, and

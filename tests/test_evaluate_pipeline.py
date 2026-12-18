@@ -172,7 +172,7 @@ def test_the_report_says_what_the_scorer_said_of_an_answer_with_such_a_figure() 
 def test_the_report_gives_the_share_stopped_at_the_threshold_only_with_one() -> None:
     results = made_up_results()
 
-    with_one = format_report(results, holds_required_text, has_threshold=True)
+    with_one = format_report(results, holds_required_text)
     without = format_report(results, holds_required_text, has_threshold=False)
 
     assert "  stopped_at_threshold: 0.500" in with_one

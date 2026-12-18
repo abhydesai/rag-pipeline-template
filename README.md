@@ -34,7 +34,7 @@ leaves out and where each would attach.
   handbook and its questions.
 - **A command line**: `index`, `delete`, `chat` and `evaluate`.
 
-It has no search by words, no reranker and no HTTP server, and it loads only `.md` and
+It has no reranker and no HTTP server, and it loads only `.md` and
 `.txt` files. The full list of what is left out is in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
@@ -151,9 +151,9 @@ for the meal allowance in Japan, the model said the passages do not give it but 
 one, so the pipeline counted an answer.
 
 `RAG_MIN_SCORE` has no default, because it depends on the documents and the embedding
-model. It may be left out: every retrieved chunk then goes to the model, and the
-pipeline abstains only when the model declines. The report prints the highest score retrieved for each case, and the threshold
-goes between the off-topic cases and the answered ones:
+model. It may be left out: every retrieved chunk then goes to the model, and no chunk
+is dropped by its score. The report prints the highest score retrieved for each case,
+and the threshold goes between the off-topic cases and the answered ones:
 
 | Cases | Number | Highest score retrieved, lowest to highest |
 |---|---|---|
@@ -193,8 +193,9 @@ passages do not hold the answer, and when the answer cites no passage that was s
 The search is a vector search unless `RAG_SEARCH_MODE` is set to `bm25` or `hybrid`,
 which search by words and suit names, codes and clause numbers. A threshold works on
 vector scores only, so those two modes run without one, and `RAG_MIN_SCORE` set with
-either is refused. Without a threshold, a question off the documents' topics costs a
-model call and is declined by the model alone.
+either is refused. Without a threshold, the pipeline abstains before the model call
+only when the search returns no chunk, so a question off the documents' topics
+usually costs a model call and is left to the model to decline.
 
 Each part is described in `docs/SPEC.md`.
 

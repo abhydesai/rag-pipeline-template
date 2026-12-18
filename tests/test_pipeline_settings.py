@@ -1,5 +1,6 @@
 """Rule 18: the settings read from the environment, and the variable an error names."""
 
+import json
 from typing import Any
 
 import httpx2
@@ -71,7 +72,7 @@ def test_the_store_built_from_the_settings_searches_in_their_mode(
     build_store(load_settings(environ)).search("clause 5.2", k=3)
 
     (request,) = sent
-    assert b'"mode":"hybrid"' in request.content
+    assert json.loads(request.content)["mode"] == "hybrid"
 
 
 @pytest.mark.parametrize("name", REQUIRED)

@@ -175,7 +175,7 @@ def score_answers(results: Sequence[CaseResult], scorer: AnswerScorer) -> Answer
 
 
 def format_report(
-    results: Sequence[CaseResult], scorer: AnswerScorer, *, has_threshold: bool
+    results: Sequence[CaseResult], scorer: AnswerScorer, *, has_threshold: bool = True
 ) -> str:
     """Give the two sets of scores and, per case, the highest score retrieved."""
     scorer = _asked_once(scorer)
@@ -184,7 +184,7 @@ def format_report(
     if has_threshold:
         lines = ["Retrieval, before the threshold and the model"]
     else:
-        # With no threshold nothing is stopped at one, so the share would always be 0.
+        # With no threshold the share would count only searches that returned no chunk.
         del retrieval["stopped_at_threshold"]
         lines = ["Retrieval, before the model"]
     lines += [f"  {name}: {_shown(value)}" for name, value in retrieval.items()]

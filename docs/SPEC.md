@@ -136,9 +136,10 @@ no fixed scale. A threshold therefore applies to vector mode only, and
 The threshold is optional and has no default. When it is set, it is set from the
 scores the evaluation prints for the questions the documents can and cannot answer.
 When `RAG_MIN_SCORE` is left out, every chunk retrieved is given to the model. The
-pipeline then abstains only when the model finds no answer in the passages or cites
-none of them, so a question off the documents' topics costs a model call and is
-declined by the model alone.
+pipeline then abstains before the model call only when the search returns no chunk,
+which a search by words can do. The two later ways to abstain stay. A question off the
+documents' topics therefore usually costs a model call and is left to the model to
+decline.
 
 ### Swap points
 

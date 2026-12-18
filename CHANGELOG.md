@@ -13,7 +13,8 @@ the same day adds a number, as in `2026-12-04.1`.
 - `RAG_MIN_SCORE` may be left out. Every retrieved chunk is then given to the model,
   and the evaluation's report leaves out `stopped_at_threshold`. `RAG_MIN_SCORE` given
   with a mode other than `vector` is refused. `Pipeline.min_score` and
-  `Settings.min_score` may be `None`, and `format_report` takes `has_threshold`.
+  `Settings.min_score` may be `None`, and `format_report` takes `has_threshold`, which
+  is true when not given.
 
 - A replace deletes the document's chunks and then upserts the new ones, so a search
   never finds chunks of two versions together. Between the two requests the document
