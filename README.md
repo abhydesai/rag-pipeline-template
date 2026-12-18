@@ -60,7 +60,7 @@ so the retrieval service is started here on port 8001.
 1. Start the retrieval service, as the "Run it" section of
    [its README](https://github.com/abhydesai/retrieval-service-template#run-it)
    describes, with `--port 8001` added to its `uvicorn` command. No key is needed.
-   The pipeline needs a version after 2026-12-05.1, which has the delete by a
+   The pipeline needs version 2026-12-17 or later, which has the delete by a
    metadata filter.
 2. Start the LLM gateway, as the "Start the gateway" section of
    [its README](https://github.com/abhydesai/llm-gateway-template#start-the-gateway)

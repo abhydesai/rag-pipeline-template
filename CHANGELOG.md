@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+## 2026-12-17
+
 - A new setting, `RAG_SEARCH_MODE`, gives the search mode: `vector`, `bm25` or
   `hybrid`, and `vector` when it is not given.
 - `RAG_MIN_SCORE` may be left out. Every retrieved chunk is then given to the model,
@@ -20,7 +22,7 @@ the same day adds a number, as in `2026-12-04.1`.
   never finds chunks of two versions together. Between the two requests the document
   is missing, and after a failed upsert it stays missing until it is indexed again.
   The delete is by a metadata filter, which needs a retrieval service that has the
-  delete by a filter: `retrieval-service-template` after version 2026-12-05.1.
+  delete by a filter: `retrieval-service-template` from version 2026-12-17.
 - `ChunkStore.delete` takes a document's id in place of a list of chunk ids and
   returns the number of chunks deleted. A store written for the earlier interface
   needs this change.
