@@ -3,6 +3,7 @@
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import get_args
 
 import httpx2
 from openai import OpenAI
@@ -10,7 +11,7 @@ from openai import OpenAI
 from rag_pipeline.gateway_chat_model import GatewayChatModel
 from rag_pipeline.pipeline_types import Pipeline
 from rag_pipeline.prompts import DEFAULT_PROMPTS
-from rag_pipeline.retrieval_service_store import RetrievalServiceStore
+from rag_pipeline.retrieval_service_store import RetrievalServiceStore, SearchMode
 
 DEFAULT_TOP_K = 5
 # The retrieval service returns at most 100 results for a search.
@@ -31,7 +32,8 @@ class Settings:
     gateway_url: str
     gateway_key: str
     model: str
-    min_score: float  # required, with no default
+    search_mode: SearchMode  # "vector" when not given
+    min_score: float | None  # None means no threshold; given only in vector mode
     top_k: int  # 1 to 100, and 5 when not given
 
 
@@ -48,18 +50,39 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
             raise SettingsError(f"{name} is not set.")
         return value
 
+    search_mode = _search_mode(environ.get("RAG_SEARCH_MODE", "").strip())
+    min_score = _min_score(environ.get("RAG_MIN_SCORE", "").strip())
+    if min_score is not None and search_mode != "vector":
+        # A hybrid score is a sum over ranks and a BM25 score has no fixed scale, so a
+        # threshold on either stops nothing that it should.
+        raise SettingsError(
+            f"RAG_MIN_SCORE is set and RAG_SEARCH_MODE is {search_mode}: a threshold "
+            "applies to vector mode only."
+        )
     return Settings(
         retrieval_url=required("RAG_RETRIEVAL_URL"),
         collection=required("RAG_COLLECTION"),
         gateway_url=required("RAG_GATEWAY_URL"),
         gateway_key=required("RAG_GATEWAY_KEY"),
         model=required("RAG_MODEL"),
-        min_score=_min_score(required("RAG_MIN_SCORE")),
+        search_mode=search_mode,
+        min_score=min_score,
         top_k=_top_k(environ.get("RAG_TOP_K", "").strip()),
     )
 
 
-def _min_score(value: str) -> float:
+def _search_mode(value: str) -> SearchMode:
+    if not value:
+        return "vector"
+    for mode in get_args(SearchMode):
+        if value == mode:
+            return mode
+    raise SettingsError("RAG_SEARCH_MODE is not vector, bm25 or hybrid.")
+
+
+def _min_score(value: str) -> float | None:
+    if not value:
+        return None
     try:
         min_score = float(value)
     except ValueError:
@@ -81,7 +104,7 @@ def _top_k(value: str) -> int:
 def build_store(settings: Settings) -> RetrievalServiceStore:
     """Build the chunk store over the retrieval service the settings name."""
     http = httpx2.Client(base_url=settings.retrieval_url, timeout=RETRIEVAL_TIMEOUT)
-    return RetrievalServiceStore(http, settings.collection)
+    return RetrievalServiceStore(http, settings.collection, settings.search_mode)
 
 
 def build_pipeline(settings: Settings) -> Pipeline:

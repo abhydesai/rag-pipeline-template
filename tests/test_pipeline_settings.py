@@ -1,8 +1,11 @@
 """Rule 18: the settings read from the environment, and the variable an error names."""
 
+from typing import Any
+
+import httpx2
 import pytest
 
-from rag_pipeline.pipeline_settings import SettingsError, load_settings
+from rag_pipeline.pipeline_settings import SettingsError, build_store, load_settings
 
 ENVIRON = {
     "RAG_RETRIEVAL_URL": "http://retrieval.test",
@@ -14,17 +17,64 @@ ENVIRON = {
 }
 
 
-def test_the_settings_are_read_and_top_k_is_5_when_not_given() -> None:
+REQUIRED = sorted(set(ENVIRON) - {"RAG_MIN_SCORE"})
+
+
+def test_the_settings_are_read_with_vector_mode_and_a_top_k_of_5_when_not_given() -> None:
     settings = load_settings(ENVIRON)
 
-    assert (settings.collection, settings.min_score, settings.top_k) == (
-        "guides",
-        0.42,
-        5,
-    )
+    assert (settings.collection, settings.min_score) == ("guides", 0.42)
+    assert (settings.search_mode, settings.top_k) == ("vector", 5)
 
 
-@pytest.mark.parametrize("name", sorted(ENVIRON))
+@pytest.mark.parametrize("without", [{}, {"RAG_MIN_SCORE": " "}], ids=["absent", "empty"])
+def test_a_min_score_left_out_means_no_threshold(without: dict[str, str]) -> None:
+    environ = {key: value for key, value in ENVIRON.items() if key != "RAG_MIN_SCORE"}
+
+    assert load_settings({**environ, **without}).min_score is None
+
+
+@pytest.mark.parametrize("mode", ["bm25", "hybrid"])
+def test_a_min_score_with_a_mode_other_than_vector_is_refused(mode: str) -> None:
+    with pytest.raises(SettingsError, match="RAG_MIN_SCORE"):
+        load_settings({**ENVIRON, "RAG_SEARCH_MODE": mode})
+
+
+@pytest.mark.parametrize("mode", ["vector", "bm25", "hybrid"])
+def test_each_search_mode_is_read_when_no_min_score_is_given(mode: str) -> None:
+    environ = {**ENVIRON, "RAG_MIN_SCORE": "", "RAG_SEARCH_MODE": mode}
+
+    assert load_settings(environ).search_mode == mode
+
+
+def test_a_search_mode_the_retrieval_service_does_not_have_is_named() -> None:
+    with pytest.raises(SettingsError, match="RAG_SEARCH_MODE"):
+        load_settings({**ENVIRON, "RAG_SEARCH_MODE": "Vector"})
+
+
+def test_the_store_built_from_the_settings_searches_in_their_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sent: list[Any] = []
+    real_client = httpx2.Client
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(200, json={"results": []})
+
+    def client_with_a_made_up_service(**arguments: Any) -> httpx2.Client:
+        return real_client(**arguments, transport=httpx2.MockTransport(answer))
+
+    monkeypatch.setattr(httpx2, "Client", client_with_a_made_up_service)
+    environ = {**ENVIRON, "RAG_MIN_SCORE": "", "RAG_SEARCH_MODE": "hybrid"}
+
+    build_store(load_settings(environ)).search("clause 5.2", k=3)
+
+    (request,) = sent
+    assert b'"mode":"hybrid"' in request.content
+
+
+@pytest.mark.parametrize("name", REQUIRED)
 def test_a_missing_or_empty_required_variable_is_named(name: str) -> None:
     without = {key: value for key, value in ENVIRON.items() if key != name}
 

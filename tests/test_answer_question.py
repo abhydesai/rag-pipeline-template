@@ -46,7 +46,7 @@ class StoreWithFixedResults:
 
 
 def pipeline_of(
-    store: ChunkStore, model: ScriptedChatModel, min_score: float
+    store: ChunkStore, model: ScriptedChatModel, min_score: float | None
 ) -> Pipeline:
     return Pipeline(store, model, DEFAULT_PROMPTS, top_k=5, min_score=min_score)
 
@@ -71,6 +71,33 @@ def test_a_score_equal_to_the_threshold_clears_it() -> None:
 
     assert answer.abstention is None
     assert len(answer.passages) == 1
+
+
+def test_with_no_threshold_every_retrieved_chunk_reaches_the_answer_call() -> None:
+    store = StoreWithFixedResults(
+        ("The filter's warranty is one year.", 0.02),
+        ("The pump is blue.", -0.3),
+    )
+    model = ScriptedChatModel("One year [1].")
+
+    answer = answer_question("How long?", [], pipeline_of(store, model, None))
+
+    assert answer.passages == answer.retrieved
+    (request,) = model.requests
+    assert "[1] The filter's warranty is one year." in request[1].content
+    assert "[2] The pump is blue." in request[1].content
+    assert answer.abstention is None
+
+
+def test_with_no_threshold_and_no_chunk_retrieved_it_abstains_without_a_call() -> None:
+    model = ScriptedChatModel()
+
+    answer = answer_question(
+        "How long?", [], pipeline_of(StoreWithFixedResults(), model, None)
+    )
+
+    assert answer.abstention is Abstention.NO_PASSAGE_ABOVE_THRESHOLD
+    assert model.requests == []
 
 
 def test_the_answer_call_holds_the_passages_and_the_standalone_question_only() -> None:

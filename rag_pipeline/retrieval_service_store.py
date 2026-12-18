@@ -1,11 +1,14 @@
 """The chunk store over the retrieval service's HTTP interface."""
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, Literal
 
 import httpx2
 
 from rag_pipeline.pipeline_types import Chunk, RetrievedChunk
+
+# The retrieval service's ways of searching: by meaning, by words, or both fused.
+SearchMode = Literal["vector", "bm25", "hybrid"]
 
 
 class RetrievalServiceError(RuntimeError):
@@ -15,10 +18,13 @@ class RetrievalServiceError(RuntimeError):
 class RetrievalServiceStore:
     """A ChunkStore that keeps each chunk as one document of a collection."""
 
-    def __init__(self, http: httpx2.Client, collection: str) -> None:
+    def __init__(
+        self, http: httpx2.Client, collection: str, search_mode: SearchMode = "vector"
+    ) -> None:
         # `http` carries the service's address as its base URL, and the time limit.
         self._http = http
         self._collection = collection
+        self._search_mode = search_mode
 
     def create_collection_if_absent(self) -> None:
         """Create the collection, and accept that it exists already."""
@@ -52,15 +58,15 @@ class RetrievalServiceStore:
         return _read(body, lambda: int(body["deleted"]))
 
     def search(self, query: str, k: int) -> list[RetrievedChunk]:
-        """Return the k chunks nearest to the query by vector search, the best first."""
-        # Vector mode, because its score is a similarity that a threshold can be set
-        # on. A hybrid score is a sum over ranks and does not show relevance.
+        """Return the k chunks that fit the query best in the store's search mode."""
+        # Only a vector score is a similarity that a threshold can be set on. A hybrid
+        # score is a sum over ranks, and a BM25 score has no fixed scale.
         # The service's guards are off: they drop a result whose numbers or names differ
         # from the query's, which suits a product search but drops the passage that
         # answers "Does the limit rise to 25?" because it says 23.
         search = {
             "query": query,
-            "mode": "vector",
+            "mode": self._search_mode,
             "k": k,
             "include_metadata": True,
             "number_guard": "off",

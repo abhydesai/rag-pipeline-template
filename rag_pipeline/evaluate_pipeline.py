@@ -174,18 +174,28 @@ def score_answers(results: Sequence[CaseResult], scorer: AnswerScorer) -> Answer
     )
 
 
-def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str:
+def format_report(
+    results: Sequence[CaseResult], scorer: AnswerScorer, *, has_threshold: bool
+) -> str:
     """Give the two sets of scores and, per case, the highest score retrieved."""
     scorer = _asked_once(scorer)
-    retrieval = score_retrieval(results)
+    retrieval = vars(score_retrieval(results))
     answers = score_answers(results, scorer)
-    lines = ["Retrieval, before the threshold and the model"]
-    lines += [f"  {name}: {_shown(value)}" for name, value in vars(retrieval).items()]
+    if has_threshold:
+        lines = ["Retrieval, before the threshold and the model"]
+    else:
+        # With no threshold nothing is stopped at one, so the share would always be 0.
+        del retrieval["stopped_at_threshold"]
+        lines = ["Retrieval, before the model"]
+    lines += [f"  {name}: {_shown(value)}" for name, value in retrieval.items()]
     lines += ["Answers"]
     lines += [f"  {name}: {_shown(value)}" for name, value in vars(answers).items()]
     lines += ["Figures that no passage cited in their sentence holds"]
     lines += _unsupported_figure_lines(results, scorer) or ["  none"]
-    lines += ["Highest score retrieved per case, to set the threshold from"]
+    if has_threshold:
+        lines += ["Highest score retrieved per case, to set the threshold from"]
+    else:
+        lines += ["Highest score retrieved per case"]
     for result in results:
         scores = [found.score for found in result.answer.retrieved]
         kind = "answerable" if result.case.relevant else "unanswerable"
