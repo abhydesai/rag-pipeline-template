@@ -151,7 +151,8 @@ for the meal allowance in Japan, the model said the passages do not give it but 
 one, so the pipeline counted an answer.
 
 `RAG_MIN_SCORE` has no default, because it depends on the documents and the embedding
-model. The report prints the highest score retrieved for each case, and the threshold
+model. It may be left out: every retrieved chunk then goes to the model, and the
+pipeline abstains only when the model declines. The report prints the highest score retrieved for each case, and the threshold
 goes between the off-topic cases and the answered ones:
 
 | Cases | Number | Highest score retrieved, lowest to highest |
@@ -188,6 +189,12 @@ A question is rewritten when it has earlier turns, searched for the top chunks, 
 answered by the model from the chunks that clear a score threshold. The pipeline
 abstains in three places: when no chunk clears the threshold, when the model finds the
 passages do not hold the answer, and when the answer cites no passage that was shown.
+
+The search is a vector search unless `RAG_SEARCH_MODE` is set to `bm25` or `hybrid`,
+which search by words and suit names, codes and clause numbers. A threshold works on
+vector scores only, so those two modes run without one, and `RAG_MIN_SCORE` set with
+either is refused. Without a threshold, a question off the documents' topics costs a
+model call and is declined by the model alone.
 
 Each part is described in `docs/SPEC.md`.
 
@@ -229,7 +236,6 @@ fix and where it attaches in
 | `docs/spec/example-handbook.md` | What the example's handbook and the evaluation's questions must contain |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
-| `docs/work/make-the-threshold-optional.md` | The work in progress: the score threshold is optional and the search mode a setting |
 | `rag_pipeline/` | The package: one module per part, named in `docs/spec/pipeline.md` |
 | `examples/handbook/` | The example's handbook, its chapters, the script that cuts them and the evaluation's cases. Its `README.md` says how to credit them |
 | `.env.example` | The names of what the pipeline reads from the environment |

@@ -90,10 +90,12 @@ The path of one question:
 
 1. Rewrite. With no earlier turns the question is used as it is. With earlier turns,
    one call to the gateway rewrites the question so that it stands on its own.
-2. Retrieve. The standalone question is searched in the retrieval service, in vector
-   mode, for the top k chunks.
+2. Retrieve. The standalone question is searched in the retrieval service for the top
+   k chunks, in the search mode of the settings, which is vector mode when none is
+   given.
 3. Threshold. The chunks whose score is at least the threshold are the passages. With
-   no passages the pipeline abstains and makes no further call.
+   no threshold set, every chunk retrieved is a passage. With no passages the pipeline
+   abstains and makes no further call.
 4. Generate. One call to the gateway sends the instructions, the passages numbered
    `[1]` to `[n]` and the standalone question. The earlier turns are not sent, so an
    earlier answer cannot act as a source.
@@ -103,7 +105,7 @@ The path of one question:
    number used, each built from the retrieved chunk.
 
 Every result carries the standalone question, the chunks retrieved and the passages
-that cleared the threshold, so a person or the evaluation can see what happened.
+given to the model, so a person or the evaluation can see what happened.
 
 A failure of either service raises an error. It is never returned as an abstention.
 
@@ -111,7 +113,7 @@ A failure of either service raises an error. It is never returned as an abstenti
 
 | Where | When | The reason returned |
 |---|---|---|
-| Before the model call | No chunk scores at least the threshold | `no_passage_above_threshold` |
+| Before the model call | No chunk scores at least the threshold, or the search returned no chunk | `no_passage_above_threshold` |
 | By the model | The passages are on the topic and do not hold the answer | `answer_not_in_passages` |
 | After the model call | The answer cites no passage that was shown | `no_valid_citation` |
 
@@ -119,14 +121,24 @@ A score threshold alone does not catch a passage that is on the topic and lacks 
 fact, so the model is also allowed to decline. A valid citation shows that the passage
 was given to the model. It does not show that the passage supports the claim.
 
-### The score threshold
+### The search mode and the score threshold
 
-The retrieval service searches in three modes, and their scores are on different
-scales. A vector score is 1 minus the cosine distance. A hybrid score is the sum of
-1 / (60 + rank) over the two rankings, so the first result scores about the same
-whatever its relevance. The pipeline therefore searches in vector mode. The threshold
-has no default: it is set from the scores the evaluation prints for the questions the
-documents can and cannot answer.
+`RAG_SEARCH_MODE` gives the mode the retrieval service searches in: `vector`, `bm25`
+or `hybrid`, and `vector` when it is not given. Search by words, which `bm25` and
+`hybrid` use, matters for names, codes and clause numbers.
+
+The scores of the three modes are on different scales. A vector score is 1 minus the
+cosine distance. A hybrid score is the sum of 1 / (60 + rank) over the two rankings,
+so the first result scores about the same whatever its relevance, and a BM25 score has
+no fixed scale. A threshold therefore applies to vector mode only, and
+`RAG_MIN_SCORE` given with another mode is refused when the settings are read.
+
+The threshold is optional and has no default. When it is set, it is set from the
+scores the evaluation prints for the questions the documents can and cannot answer.
+When `RAG_MIN_SCORE` is left out, every chunk retrieved is given to the model. The
+pipeline then abstains only when the model finds no answer in the passages or cites
+none of them, so a question off the documents' topics costs a model call and is
+declined by the model alone.
 
 ### Swap points
 
@@ -149,7 +161,7 @@ documents can and cannot answer.
 | A client of the retrieval service: upsert, delete and search in one collection | Core |
 | A client of the LLM gateway through the OpenAI SDK | Core |
 | Rewriting a follow-up into a standalone question, only when there are earlier turns | Core |
-| Retrieval of the top k chunks with a score threshold | Core |
+| Retrieval of the top k chunks by vector search, by words or by both, with an optional score threshold in vector mode | Core |
 | An answer with numbered citations, each checked against the passages shown | Core |
 | Abstention at three points, each with its own reason | Core |
 | The evaluation: retrieval measured apart from the answers, with a scorer that can be swapped | Core |
@@ -166,7 +178,6 @@ documents can and cannot answer.
 | Feature | Where it attaches |
 |---|---|
 | Embedding, storage or search of the pipeline's own | Nowhere. They stay in the retrieval service |
-| Search by words or hybrid search | The search mode of the chunk store, with another way to abstain, since their scores do not show relevance |
 | Reranking | `answer_question`, between the threshold and the model call |
 | Query expansion or several searches per question | `rewrite_question` |
 | Metadata filters and access control per user | The search of the chunk store, which sends no filter |

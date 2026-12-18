@@ -23,8 +23,9 @@ Update it in the same change that adds or replaces a choice.
 - The retrieval service and the LLM gateway, each its own template and its own process.
   The pipeline calls both over HTTP and holds no embedding, storage, search or provider
   code.
-- Vector search, with a score threshold. A hybrid score does not show relevance, so a
-  threshold on it would not work.
+- Vector search with a score threshold when no other is set. The search mode is a
+  setting and the threshold is optional. A hybrid or BM25 score does not show
+  relevance, so a threshold is refused with those modes.
 - Dataclasses and `typing.Protocol` from the standard library for the types and the
   swap points.
 - Markdown files for the documents and a JSONL file for the evaluation's cases. Both

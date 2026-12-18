@@ -8,6 +8,13 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A new setting, `RAG_SEARCH_MODE`, gives the search mode: `vector`, `bm25` or
+  `hybrid`, and `vector` when it is not given.
+- `RAG_MIN_SCORE` may be left out. Every retrieved chunk is then given to the model,
+  and the evaluation's report leaves out `stopped_at_threshold`. `RAG_MIN_SCORE` given
+  with a mode other than `vector` is refused. `Pipeline.min_score` and
+  `Settings.min_score` may be `None`, and `format_report` takes `has_threshold`.
+
 - A replace deletes the document's chunks and then upserts the new ones, so a search
   never finds chunks of two versions together. Between the two requests the document
   is missing, and after a failed upsert it stays missing until it is indexed again.

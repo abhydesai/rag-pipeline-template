@@ -191,3 +191,15 @@ built.
   deleting a fixed range of ids", and with it the rule that the upsert comes first.
 - Rejected or not built: keeping the upsert first with a delete of a fixed range of
   ids, which leaves two versions together between the requests.
+
+### 2026-12-17: the score threshold is optional and the search mode is a setting
+
+- Why: search by words matters for names, codes and clause numbers, and the pipeline
+  searched in vector mode only, because it abstains at a score threshold and a hybrid
+  score cannot take one. Without a threshold the pipeline still abstains when the
+  model finds no answer in the passages. `RAG_SEARCH_MODE` gives `vector`, `bm25` or
+  `hybrid`, and `RAG_MIN_SCORE` may be left out. The default stays vector mode, and the
+  handbook example keeps its threshold. This replaces the 2026-12-05 entry "the search
+  is in vector mode, and the threshold has no default".
+- Rejected or not built: a threshold with `bm25` or `hybrid`, which is refused when the
+  settings are read, because a threshold on those scores stops nothing.
