@@ -60,6 +60,8 @@ so the retrieval service is started here on port 8001.
 1. Start the retrieval service, as the "Run it" section of
    [its README](https://github.com/abhydesai/retrieval-service-template#run-it)
    describes, with `--port 8001` added to its `uvicorn` command. No key is needed.
+   The pipeline needs a version after 2026-12-05.1, which has the delete by a
+   metadata filter.
 2. Start the LLM gateway, as the "Start the gateway" section of
    [its README](https://github.com/abhydesai/llm-gateway-template#start-the-gateway)
    describes. In its `gateway.toml`, give the route `default` the model to use. The
@@ -178,8 +180,9 @@ template of its own:
   model calls to a provider.
 
 A document is split into chunks, and the chunks are written to the retrieval service
-under ids made from the document's id. Replacing a document overwrites its chunks and
-removes what is left of a longer earlier version.
+under ids made from the document's id. Replacing a document deletes the chunks of its
+earlier version and then writes the new ones, so a search never finds chunks of two
+versions together.
 
 A question is rewritten when it has earlier turns, searched for the top chunks, and
 answered by the model from the chunks that clear a score threshold. The pipeline
@@ -227,7 +230,6 @@ fix and where it attaches in
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/work/make-the-threshold-optional.md` | The work in progress: the score threshold is optional and the search mode a setting |
-| `docs/work/replace-a-document-by-filter.md` | The work in progress: a replace deletes a document's chunks by a filter, then upserts |
 | `rag_pipeline/` | The package: one module per part, named in `docs/spec/pipeline.md` |
 | `examples/handbook/` | The example's handbook, its chapters, the script that cuts them and the evaluation's cases. Its `README.md` says how to credit them |
 | `.env.example` | The names of what the pipeline reads from the environment |

@@ -3,8 +3,8 @@
   <title id="title">The indexing path and the question path through the pipeline, the
     retrieval service and the LLM gateway</title>
   <desc id="desc">Two paths. Indexing or replacing a document: the documents go through
-    the chunker to the index step, which writes the chunks to the retrieval service with
-    one upsert and then deletes what is left of an earlier version. Answering a
+    the chunker to the index step, which deletes the chunks of an earlier version from the retrieval
+    service and then writes the new chunks with one upsert. Answering a
     question: a question and the earlier turns are rewritten into a standalone question
     by a call to the LLM gateway, the retrieval service is searched for the top k
     chunks, the chunks under the score threshold are dropped, the gateway is called to
@@ -54,7 +54,7 @@
 
   <rect class="box" x="430" y="60" width="180" height="76" rx="6"/>
   <text class="name" x="520" y="84">Index</text>
-  <text class="what" x="520" y="103">upsert, then delete the tail</text>
+  <text class="what" x="520" y="103">delete, then upsert</text>
   <text class="function mono" x="520" y="122">index_documents.py</text>
 
   <line class="flow" x1="210" y1="98" x2="228" y2="98" marker-end="url(#arrow)"/>

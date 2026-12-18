@@ -93,31 +93,32 @@ def test_indexing_again_with_fewer_chunks_leaves_only_the_new_chunks() -> None:
     assert of_other == other_before
 
 
-def test_indexing_again_removes_the_earlier_chunk_at_the_last_position() -> None:
+def test_indexing_again_deletes_the_earlier_version_before_the_upsert() -> None:
     store = InMemoryChunkStore()
-    index_document(document("guide", "x|" * 1000), split_at_bars, store)
+    index_document(document("guide", "a|b|c"), split_at_bars, store)
+    store.calls.clear()
 
     index_document(document("guide", "new a"), split_at_bars, store)
 
-    assert list(store.chunks) == ["guide#0000"]
+    assert store.calls == ["delete", "upsert"]
 
 
-def test_indexing_again_after_a_failed_delete_leaves_only_the_new_chunks() -> None:
+def test_a_failed_delete_sends_no_upsert_and_leaves_the_earlier_version_whole() -> None:
     store = InMemoryChunkStore()
     index_document(document("guide", "a|b|c"), split_at_bars, store)
-    delete_that_works = store.delete
+    earlier = dict(store.chunks)
+    store.calls.clear()
 
-    def delete_that_fails(chunk_ids: Sequence[str]) -> int:
+    def delete_that_fails(document_id: str) -> int:
         raise RuntimeError("the store is down")
 
     store.delete = delete_that_fails
+
     with pytest.raises(RuntimeError):
         index_document(document("guide", "new a"), split_at_bars, store)
-    store.delete = delete_that_works
 
-    index_document(document("guide", "new a"), split_at_bars, store)
-
-    assert {i: c.text for i, c in store.chunks.items()} == {"guide#0000": "new a"}
+    assert store.calls == []
+    assert store.chunks == earlier
 
 
 def test_indexing_the_same_document_twice_leaves_the_store_the_same() -> None:
@@ -130,20 +131,23 @@ def test_indexing_the_same_document_twice_leaves_the_store_the_same() -> None:
     assert store.chunks == after_first
 
 
-def test_a_failed_upsert_leaves_the_earlier_version_whole() -> None:
+def test_a_failed_upsert_leaves_the_document_missing_until_it_is_indexed_again() -> None:
     store = InMemoryChunkStore()
     index_document(document("guide", "a|b|c"), split_at_bars, store)
-    earlier = dict(store.chunks)
+    upsert_that_works = store.upsert
 
     def upsert_that_fails(chunks: Sequence[Chunk]) -> None:
         raise RuntimeError("the store is down")
 
     store.upsert = upsert_that_fails
-
     with pytest.raises(RuntimeError):
         index_document(document("guide", "new a"), split_at_bars, store)
+    assert store.chunks == {}
+    store.upsert = upsert_that_works
 
-    assert store.chunks == earlier
+    index_document(document("guide", "new a"), split_at_bars, store)
+
+    assert {i: c.text for i, c in store.chunks.items()} == {"guide#0000": "new a"}
 
 
 def test_deleting_a_document_removes_its_chunks_and_no_other() -> None:

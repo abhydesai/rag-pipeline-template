@@ -29,21 +29,26 @@ class RetrievalServiceStore:
 
     def upsert(self, chunks: Sequence[Chunk]) -> None:
         """Write the chunks in one request, which the service takes whole or not."""
+        # `delete` filters on the `document_id` in a chunk's metadata, which
+        # `index_document` sets on every chunk it builds.
         documents = [
             {"id": chunk.id, "text": chunk.text, "metadata": dict(chunk.metadata)}
             for chunk in chunks
         ]
         body = self._post("documents", {"documents": documents})
         # Without the service's count, the write is not known to have happened, and
-        # the caller would go on to delete the earlier version's chunks.
+        # the caller would report as indexed a document whose chunks were deleted.
         if _read(body, lambda: body["upserted"]) != len(documents):
             raise RetrievalServiceError(
                 f"The service did not confirm {len(documents)} chunks: {str(body)[:200]}"
             )
 
-    def delete(self, chunk_ids: Sequence[str]) -> int:
-        """Remove the chunks with these ids, and return how many existed."""
-        body = self._post("documents/delete", {"ids": list(chunk_ids)})
+    def delete(self, document_id: str) -> int:
+        """Remove every chunk of the document, and return how many there were."""
+        # A delete by a filter is one transaction in the service, with no limit on
+        # the number of chunks.
+        by_document = {"filter": {"document_id": document_id}}
+        body = self._post("documents/delete", by_document)
         return _read(body, lambda: int(body["deleted"]))
 
     def search(self, query: str, k: int) -> list[RetrievedChunk]:

@@ -108,7 +108,7 @@ class Chunker(Protocol):
 
 class ChunkStore(Protocol):
     def upsert(self, chunks: Sequence[Chunk]) -> None: ...
-    def delete(self, chunk_ids: Sequence[str]) -> int: ...
+    def delete(self, document_id: str) -> int: ...
     def search(self, query: str, k: int) -> list[RetrievedChunk]: ...
 
 
@@ -170,14 +170,19 @@ def delete_document(document_id: str, store: ChunkStore) -> bool: ...
 - The chunker returns texts with metadata, and `index_document` gives them their ids.
   A chunk's metadata is the document's, then the chunker's, then `document_id` and
   `chunk_index`, so a chunker cannot replace the two. A chunker that
-  someone swaps in therefore cannot break the id scheme that deletion relies on.
+  someone swaps in therefore cannot change the `document_id` that deletion goes by.
+- `ChunkStore.delete` takes a document's id, removes every chunk of that document and
+  returns how many there were. `RetrievalServiceStore` sends it as one delete with the
+  filter `{"document_id": <the document's id>}`.
 - `index_document` rejects a document before any call to the store, then sends one
-  upsert of every chunk, then one delete of the ids from the new chunk count up to
-  position 999. It returns the number of chunks written.
-- The upsert comes first. If it fails, the earlier version is still whole. If the
-  delete fails, running `index_document` again repairs it.
-- `delete_document` sends one delete of the 1,000 possible ids and returns whether any
-  chunk existed.
+  delete of the document's chunks, then one upsert of every chunk. It returns the
+  number of chunks written.
+- The delete comes first, so a search never finds chunks of two versions of a
+  document together. Between the delete and the upsert the document is missing. If
+  the upsert fails it stays missing, and running `index_document` again repairs it.
+- A document has at most 1,000 chunks, so the upsert is one request, which the
+  retrieval service applies whole or not at all.
+- `delete_document` sends the same delete and returns whether any chunk existed.
 - A document is indexed by one writer at a time. Two writers on one collection at once
   are not built.
 
@@ -191,7 +196,7 @@ class RetrievalServiceStore:  # a ChunkStore
     def __init__(self, http: httpx2.Client, collection: str) -> None: ...
     def create_collection_if_absent(self) -> None: ...
     def upsert(self, chunks: Sequence[Chunk]) -> None: ...
-    def delete(self, chunk_ids: Sequence[str]) -> int: ...
+    def delete(self, document_id: str) -> int: ...
     def search(self, query: str, k: int) -> list[RetrievedChunk]: ...
 
 
@@ -506,11 +511,13 @@ Each rule is checked by one or more tests.
    more than 1,000 chunks is rejected with `DocumentRejected` before any call to the
    store.
 4. After a document is indexed again with fewer chunks, the store holds exactly the
-   new chunks of that document, and the other documents are unchanged.
+   new chunks of that document, and the other documents are unchanged. The delete is
+   sent before the upsert. After a failed upsert the document is missing, and indexing
+   it again leaves exactly the new chunks.
 5. Indexing the same document twice leaves the store's contents the same.
 6. `delete_document` removes every chunk of that document and no other, returns true
    when any existed, and returns false for an id the store does not hold.
-7. No upsert holds more than 1,000 documents and no delete more than 1,000 ids.
+7. No upsert holds more than 1,000 documents.
 8. With no chunk at or above `min_score`, the answer is `no_passage_above_threshold`
    and the model gets no answer call. A score equal to `min_score` clears it.
 9. The answer call holds only the chunks that cleared the threshold and the standalone

@@ -8,8 +8,8 @@ from rag_pipeline.pipeline_types import (
     Document,
 )
 
-# The retrieval service takes at most 1,000 documents in an upsert and 1,000 ids in a
-# delete, so a document of at most 1,000 chunks is written and removed in one call each.
+# The retrieval service takes at most 1,000 documents in an upsert, so a document of at
+# most 1,000 chunks is written in one request, which the service applies whole or not.
 MAX_CHUNKS_PER_DOCUMENT = 1000
 
 RESERVED_METADATA_KEYS = ("document_id", "chunk_index")
@@ -36,18 +36,17 @@ def index_document(document: Document, chunker: Chunker, store: ChunkStore) -> i
             f"document may have is {MAX_CHUNKS_PER_DOCUMENT}."
         )
     chunks = [_chunk_at(document, index, piece) for index, piece in enumerate(pieces)]
-    # The upsert comes first: if it fails, the earlier version is still whole. If the
-    # delete fails, indexing the document again repairs it.
+    # The delete comes first, so a search finds no chunks of two versions together.
+    # Until the upsert the document is missing, and if the upsert fails, indexing the
+    # document again repairs it.
+    store.delete(document.id)
     store.upsert(chunks)
-    leftover_ids = _chunk_ids(document.id, start=len(chunks))
-    if leftover_ids:
-        store.delete(leftover_ids)
     return len(chunks)
 
 
 def delete_document(document_id: str, store: ChunkStore) -> bool:
     """Remove every chunk of a document, and say whether any existed."""
-    return store.delete(_chunk_ids(document_id, start=0)) > 0
+    return store.delete(document_id) > 0
 
 
 def _reject_bad_id_or_metadata(document: Document) -> None:
@@ -77,8 +76,3 @@ def _chunk_at(document: Document, index: int, piece: ChunkText) -> Chunk:
         text=piece.text,
         metadata=metadata,
     )
-
-
-def _chunk_ids(document_id: str, start: int) -> list[str]:
-    """Give the ids a document could have from a position up to the last one."""
-    return [chunk_id(document_id, i) for i in range(start, MAX_CHUNKS_PER_DOCUMENT)]
