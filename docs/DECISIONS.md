@@ -177,3 +177,17 @@ built.
 - Rejected or not built: a setting, off when not given, that abstains with a fourth
   reason when a figure is not in a cited passage; reading a figure worked out from the
   passage's figures as supported, which needs the sums a model may do written by hand.
+
+### 2026-12-17: a replace deletes the document's chunks by a filter and then upserts the new ones
+
+- Why: the retrieval service now deletes by a metadata filter, and each chunk's
+  metadata holds its document's id. With the upsert first, a search between the two
+  requests, or after a delete that failed, found the new chunks together with what was
+  left of the earlier version. With the delete first, a search never finds chunks of
+  two versions together. Between the two requests the document is missing, and if the
+  upsert fails it stays missing until the document is indexed again.
+  `ChunkStore.delete` takes a document's id in place of a list of chunk ids. This
+  replaces the 2026-12-05 entry "the chunks of an earlier version are removed by
+  deleting a fixed range of ids", and with it the rule that the upsert comes first.
+- Rejected or not built: keeping the upsert first with a delete of a fixed range of
+  ids, which leaves two versions together between the requests.

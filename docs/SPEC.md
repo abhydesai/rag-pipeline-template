@@ -76,13 +76,15 @@ The path of one document, when it is indexed or replaced:
    section in its metadata.
 2. Each chunk gets the id `<document id>#<position>`, with the position as four
    digits, and the document's id and the position in its metadata.
-3. One upsert writes the chunks to the retrieval service, which applies it whole or
-   not at all. A chunk of an earlier version at the same position is overwritten.
-4. One delete removes the ids from the new chunk count up to position 999. This
-   removes what is left of a longer earlier version.
+3. One delete removes every chunk whose metadata holds the document's id, which is
+   the earlier version.
+4. One upsert writes the chunks to the retrieval service, which applies it whole or
+   not at all.
 
-A document has at most 1,000 chunks, so each step is one request. Deleting a document
-is one delete of all 1,000 possible ids.
+A search never finds chunks of two versions of a document together. Between the delete
+and the upsert the document is missing. If the upsert fails it stays missing, and
+indexing the document again repairs it. A document has at most 1,000 chunks, so the
+upsert is one request. Deleting a document is the same delete.
 
 The path of one question:
 
@@ -171,7 +173,7 @@ documents can and cannot answer.
 | Chunking by meaning or with overlap | Another chunker |
 | Loading PDF, HTML or DOCX files | `load_documents` |
 | Syncing a folder: removing documents whose files are gone, skipping unchanged ones | The `index` command |
-| A document of more than 1,000 chunks | `index_documents`, with a stored list of chunk ids per document |
+| A document of more than 1,000 chunks | `index_documents`, with more than one upsert per document |
 | Two writers on one collection at once | A lock around `index_documents` |
 | A check at answer time that a cited passage supports the claim. The evaluation scores an answer's figures against its cited passages, and nothing checks a claim in words | `answer_question`, after the citation check |
 | An entailment model or a model as judge for answer correctness | The answer scorer of the evaluation |
@@ -201,11 +203,11 @@ order it comes, and the fix in this design.
 |---|---|---|---|---|
 | The threshold no longer separates the questions the documents answer from those they do not | Documents on topics the evaluation's cases do not cover. The threshold was set from those cases | No error. Questions the new documents do not answer get answers, or questions they do answer get `no_passage_above_threshold`. The report shows it only once its cases cover the new documents | Add cases for the new documents, run `evaluate` with `RAG_MIN_SCORE=0`, and set the threshold from the highest score per case in the report | `RAG_MIN_SCORE` and the cases file, with no change to the code |
 | Every `index` run indexes the whole folder, and a removed file stays answerable | The documents in the folder, and how often they change or are removed. `index FOLDER` indexes every document on each run and deletes none | Each run takes as long as the whole folder, not the changes. An answer cites a document whose file is gone | Sync the folder: skip the documents that have not changed and delete those whose files are gone. Both need what the collection holds, read from the retrieval service rather than kept in a second store | The `index` command, `_index` in `command_line.py`. `ChunkStore` has `upsert`, `delete` and `search` only, so it gains a method that reads what the collection holds |
-| A second writer leaves a document cut short or mixed with its earlier version | Processes that index or delete in one collection at once, such as a person and a scheduled job | No error. Each writer deletes the ids after its own chunk count, which can remove chunks the other has just written | A lock held across the upsert and the delete. One lock per document id is enough, since two documents never share a chunk id, and writers in separate processes need a lock they all see. Indexing the document again repairs it | Around `index_document` and `delete_document` in `index_documents.py` |
+| A second writer leaves a document mixed with another version | Processes that index or delete in one collection at once, such as a person and a scheduled job | No error. Each writer deletes the document's chunks and then writes its own. When both deletes come before both upserts, the shorter version overwrites the first chunks of the longer one, and the rest of the longer one stays | A lock held across the delete and the upsert. One lock per document id is enough, since two documents never share a chunk id, and writers in separate processes need a lock they all see. Indexing the document again repairs it | Around `index_document` and `delete_document` in `index_documents.py` |
 | A long document is refused | The length of one document. The commands' chunker makes chunks of at most 1,200 characters, and a document may have 1,000 | `DocumentRejected` before any call to the store, and `index` ends with status 1. The earlier version stays whole, and the folder's later documents are not indexed in that run | Cut the file into several documents before indexing | The documents, before `load_documents`, as `examples/handbook/split_handbook_into_chapters.py` cuts the handbook into chapters. No change to the pipeline |
 | The chunk that answers drops out of the top k | Documents with passages close to each other in meaning, all competing for `RAG_TOP_K` places in a vector search | `recall_at_k` and `mean_reciprocal_rank` fall in the report. In use, `answer_not_in_passages` on questions the documents answer | Raise `RAG_TOP_K`, which takes 1 to 100. Then rerank the chunks that clear the threshold and send the best to the model | `RAG_TOP_K`, then reranking in `answer_question`, between the threshold and the model call |
 | The answer call grows with k | `RAG_TOP_K`, raised for the row above. The answer call holds every chunk that clears the threshold, up to `RAG_TOP_K` chunks of up to 1,200 characters each | Answer calls get slower and dearer, then `GatewayError` once a request passes the model's input limit | A limit on the passages' size in the prompt | Where the prompt is built in `answer_question.py`, `_passages_and_question` |
-| A failure that a second try would pass reaches the caller | Questions per second, and the documents in one `index` run. A question makes up to three calls, one search and up to two gateway calls, all as one caller of the gateway, under `RAG_GATEWAY_KEY`. Neither client retries | `RetrievalServiceError` or `GatewayError`, never an abstention. The command ends with status 1, and `index` stops at that document | Retries with backoff. Upsert and delete go by id, so a repeated call leaves the same state. The gateway already retries a provider, so a retry here covers a failure of the gateway or the retrieval service itself | The two clients, `RetrievalServiceStore` and `GatewayChatModel`, or a new implementation of `ChunkStore` and `ChatModel` that wraps them |
+| A failure that a second try would pass reaches the caller | Questions per second, and the documents in one `index` run. A question makes up to three calls, one search and up to two gateway calls, all as one caller of the gateway, under `RAG_GATEWAY_KEY`. Neither client retries | `RetrievalServiceError` or `GatewayError`, never an abstention. The command ends with status 1, and `index` stops at that document | Retries with backoff. An upsert goes by chunk id and a delete by document id, so a repeated call leaves the same state. The gateway already retries a provider, so a retry here covers a failure of the gateway or the retrieval service itself | The two clients, `RetrievalServiceStore` and `GatewayChatModel`, or a new implementation of `ChunkStore` and `ChatModel` that wraps them |
 | A long conversation makes every follow-up slower, then fails | The turns of one conversation. The `chat` command keeps every answered turn, and `rewrite_question` sends them all | Each follow-up's rewrite call is slower and dearer than the last, then `GatewayError` on every later turn once the turns pass the model's input limit | Send the rewrite only the recent turns, or shorten or summarise the older ones. The answer call does not get the turns, so it is unchanged | `rewrite_question`, where the turns are joined into the request. The caller keeps the conversation, so the `chat` command, `_chat` in `command_line.py`, can also send fewer |
 
 The first break comes with the first documents on a topic the evaluation's cases do not
