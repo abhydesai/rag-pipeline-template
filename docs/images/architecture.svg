@@ -7,7 +7,7 @@
     service and then writes the new chunks with one upsert. Answering a
     question: a question and the earlier turns are rewritten into a standalone question
     by a call to the LLM gateway, the retrieval service is searched for the top k
-    chunks, the chunks under the score threshold are dropped, the gateway is called to
+    chunks, the chunks under the score threshold are dropped when one is set, the gateway is called to
     write an answer from the numbered passages, and the citations are checked against
     the passages shown. The result is an answer with citations or an abstention. The
     documents, the chunker, the chunk store and the chat model are swap points.</desc>
@@ -91,12 +91,12 @@
 
   <rect class="box" x="230" y="410" width="180" height="76" rx="6"/>
   <text class="name" x="320" y="434">Retrieve</text>
-  <text class="what" x="320" y="453">top k, in vector mode</text>
+  <text class="what" x="320" y="453">top k, in the search mode</text>
   <text class="function mono" x="320" y="472">retrieval_service_store.py</text>
 
   <rect class="box" x="430" y="410" width="180" height="76" rx="6"/>
   <text class="name" x="520" y="434">Threshold</text>
-  <text class="what" x="520" y="453">score at least min_score</text>
+  <text class="what" x="520" y="453">min_score, when one is set</text>
   <text class="function mono" x="520" y="472">answer_question.py</text>
 
   <rect class="box" x="630" y="410" width="180" height="76" rx="6"/>

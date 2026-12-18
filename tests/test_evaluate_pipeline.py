@@ -137,7 +137,7 @@ def test_an_answer_with_a_figure_its_cited_passage_lacks_counts_against_figures(
     )
 
     answers = score_answers(results, holds_required_text)
-    report = format_report(results, holds_required_text)
+    report = format_report(results, holds_required_text, has_threshold=True)
 
     assert answers.figures_supported == pytest.approx(2 / 3)
     assert 'on-topic: 12 in "It takes 12 days [1]."' in report
@@ -162,11 +162,25 @@ def test_the_report_says_what_the_scorer_said_of_an_answer_with_such_a_figure() 
         result(case("on-topic"), [warranty], "It is 13 months [1].", warranty),
     ]
 
-    report = format_report(results, holds_required_text)
+    report = format_report(results, holds_required_text, has_threshold=True)
 
     assert "accepted: 3 in" in report and "(the scorer accepted the answer)" in report
     assert 'refused: 13 in "It is 13 months [1]." (the scorer refused' in report
     assert 'on-topic: 13 in "It is 13 months [1]." (the documents cannot' in report
+
+
+def test_the_report_gives_the_share_stopped_at_the_threshold_only_with_one() -> None:
+    results = made_up_results()
+
+    with_one = format_report(results, holds_required_text)
+    without = format_report(results, holds_required_text, has_threshold=False)
+
+    assert "  stopped_at_threshold: 0.500" in with_one
+    assert "stopped_at_threshold" not in without
+    assert "Retrieval, before the model" in without
+    assert "to set the threshold from" not in without
+    assert "  recall_at_k:" in without and "  mean_reciprocal_rank:" in without
+    assert "Highest score retrieved per case" in without
 
 
 def test_the_report_asks_the_scorer_once_for_each_answer() -> None:
@@ -182,7 +196,7 @@ def test_the_report_asks_the_scorer_once_for_each_answer() -> None:
         results[0].case, replace(results[0].answer, text="It is 13 months [1].")
     )
 
-    format_report(results, scorer)
+    format_report(results, scorer, has_threshold=True)
 
     assert asked == ["two-facts", "wrong-document"]
 

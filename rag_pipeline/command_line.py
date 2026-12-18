@@ -132,5 +132,6 @@ def _evaluate(arguments: argparse.Namespace, settings: Settings) -> int:
         )
         return 1
     results = run_cases(cases, build_pipeline(settings))
-    print(format_report(results, holds_required_text))
+    has_threshold = settings.min_score is not None
+    print(format_report(results, holds_required_text, has_threshold=has_threshold))
     return 0

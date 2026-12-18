@@ -81,7 +81,8 @@ class Answer:
     question: str
     standalone_question: str
     retrieved: tuple[RetrievedChunk, ...]  # the top k, as the store returned them
-    passages: tuple[RetrievedChunk, ...]  # those with a score of at least min_score
+    # Those with a score of at least min_score, or all of them with no threshold.
+    passages: tuple[RetrievedChunk, ...]
     text: str | None  # None when the pipeline abstained
     citations: tuple[Citation, ...]
     abstention: Abstention | None
@@ -131,4 +132,4 @@ class Pipeline:
     model: ChatModel
     prompts: Prompts
     top_k: int
-    min_score: float
+    min_score: float | None  # None means no threshold

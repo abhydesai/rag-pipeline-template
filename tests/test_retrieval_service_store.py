@@ -11,6 +11,7 @@ from rag_pipeline.pipeline_types import Chunk
 from rag_pipeline.retrieval_service_store import (
     RetrievalServiceError,
     RetrievalServiceStore,
+    SearchMode,
 )
 
 Handler = Callable[[httpx2.Request], httpx2.Response]
@@ -99,6 +100,20 @@ def test_a_search_is_a_vector_search_with_metadata_no_filter_and_no_guards() -> 
     }
     assert found.score == 0.71
     assert found.chunk == a_chunk(3)
+
+
+@pytest.mark.parametrize("mode", ["bm25", "hybrid"])
+def test_a_store_given_a_search_mode_sends_it_with_the_search(mode: SearchMode) -> None:
+    requests: list[httpx2.Request] = []
+    http = httpx2.Client(
+        base_url="http://retrieval.test",
+        transport=httpx2.MockTransport(recording(requests, 200, {"results": []})),
+    )
+
+    assert RetrievalServiceStore(http, "handbook", mode).search("clause 5.2", k=3) == []
+
+    (request,) = requests
+    assert json.loads(request.content)["mode"] == mode
 
 
 def test_creating_the_collection_accepts_that_it_exists_already() -> None:

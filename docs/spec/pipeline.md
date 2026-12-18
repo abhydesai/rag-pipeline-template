@@ -90,7 +90,8 @@ class Answer:
     question: str
     standalone_question: str
     retrieved: tuple[RetrievedChunk, ...]  # the top k, as the store returned them
-    passages: tuple[RetrievedChunk, ...]  # those with a score of at least min_score
+    # Those with a score of at least min_score, or all of them with no threshold.
+    passages: tuple[RetrievedChunk, ...]
     text: str | None  # None when the pipeline abstained
     citations: tuple[Citation, ...]
     abstention: Abstention | None
@@ -122,7 +123,7 @@ class Pipeline:
     model: ChatModel
     prompts: Prompts
     top_k: int
-    min_score: float
+    min_score: float | None  # None means no threshold
 ```
 
 `Chunker`, `ChunkStore` and `ChatModel` are the interfaces of three swap points.
@@ -189,11 +190,16 @@ def delete_document(document_id: str, store: ChunkStore) -> bool: ...
 ## The two clients
 
 ```python
+SearchMode = Literal["vector", "bm25", "hybrid"]
+
+
 class RetrievalServiceError(RuntimeError): ...
 
 
 class RetrievalServiceStore:  # a ChunkStore
-    def __init__(self, http: httpx2.Client, collection: str) -> None: ...
+    def __init__(
+        self, http: httpx2.Client, collection: str, search_mode: SearchMode = "vector"
+    ) -> None: ...
     def create_collection_if_absent(self) -> None: ...
     def upsert(self, chunks: Sequence[Chunk]) -> None: ...
     def delete(self, document_id: str) -> int: ...
@@ -211,7 +217,7 @@ class GatewayChatModel:  # a ChatModel
 - A chunk is one document of the retrieval service: its `id` is the chunk's id, its
   `text` the chunk's text, and its `metadata` the document's metadata with
   `document_id` and `chunk_index` added.
-- A search sends the query, `mode` as `vector`, `k`, `include_metadata` as true, and
+- A search sends the query, `mode` as the store's search mode, `k`, `include_metadata` as true, and
   `number_guard` and `name_guard` as `off`, with no filter. The guards drop a passage
   whose numbers or names differ from the question's, and such a passage is often the
   one that answers it.
@@ -389,7 +395,9 @@ def score_retrieval(results: Sequence[CaseResult]) -> RetrievalScores: ...
 def score_answers(
     results: Sequence[CaseResult], scorer: AnswerScorer
 ) -> AnswerScores: ...
-def format_report(results: Sequence[CaseResult], scorer: AnswerScorer) -> str: ...
+def format_report(
+    results: Sequence[CaseResult], scorer: AnswerScorer, *, has_threshold: bool = True
+) -> str: ...
 ```
 
 A case is answerable when it has at least one relevant fact. A fact the documents
@@ -404,7 +412,7 @@ change with the chunker.
 |---|---|---|
 | `recall_at_k` | Answerable cases | The mean share of a case's relevant facts matched by a chunk among the top k retrieved |
 | `mean_reciprocal_rank` | Answerable cases | The mean of 1 / rank of the first matching chunk among the top k, or 0 when there is none |
-| `stopped_at_threshold` | Unanswerable cases | The share with no passage over the threshold |
+| `stopped_at_threshold` | Unanswerable cases | The share with no passage over the threshold. The report leaves it out when no threshold is set |
 | `answered_when_answerable` | Answerable cases | The share that got an answer |
 | `abstained_when_unanswerable` | Unanswerable cases | The share that got an abstention |
 | `answer_correct` | Answerable cases | The share the scorer accepts. An abstention counts as wrong |
@@ -419,7 +427,9 @@ change with the chunker.
   accept with any answer.
 - A score over no cases is `None`.
 - The report gives the two sets of scores and, per case, the highest score retrieved.
-  The threshold is set from those.
+  The threshold is set from those. `format_report` takes `has_threshold`: when it is
+  false the report leaves out `stopped_at_threshold`, which then measures no
+  threshold. It is true when not given.
 - The report lists each figure the figure check names, with its case, its sentence and
   whether the scorer accepted the answer. For a case the documents cannot answer, the
   line says that in place of a verdict. The scorer is asked once for each answer, and
@@ -440,7 +450,8 @@ class Settings:
     gateway_url: str
     gateway_key: str
     model: str
-    min_score: float  # required, with no default
+    search_mode: SearchMode  # "vector" when not given
+    min_score: float | None  # None means no threshold; given only in vector mode
     top_k: int  # 1 to 100, and 5 when not given
 
 
@@ -464,7 +475,8 @@ def load_documents(folder: Path) -> list[Document]: ...
 | `RAG_GATEWAY_URL` | The address of the LLM gateway |
 | `RAG_GATEWAY_KEY` | The caller's key at the gateway |
 | `RAG_MODEL` | The model name the gateway routes |
-| `RAG_MIN_SCORE` | The score threshold |
+| `RAG_SEARCH_MODE` | The search mode: `vector`, `bm25` or `hybrid`. `vector` when not given |
+| `RAG_MIN_SCORE` | The score threshold. It may be left out, and is refused with a mode other than `vector` |
 | `RAG_TOP_K` | How many chunks are retrieved |
 
 | Command | What it does |
@@ -519,7 +531,9 @@ Each rule is checked by one or more tests.
    when any existed, and returns false for an id the store does not hold.
 7. No upsert holds more than 1,000 documents.
 8. With no chunk at or above `min_score`, the answer is `no_passage_above_threshold`
-   and the model gets no answer call. A score equal to `min_score` clears it.
+   and the model gets no answer call. A score equal to `min_score` clears it. With no
+   `min_score`, every chunk retrieved reaches the answer call, and the answer is
+   `no_passage_above_threshold` only when the search returned no chunk.
 9. The answer call holds only the chunks that cleared the threshold and the standalone
    question, and no text of the history.
 10. A reply that holds `NOT_IN_PASSAGES` gives `answer_not_in_passages`.
@@ -539,9 +553,12 @@ Each rule is checked by one or more tests.
 16. The request to the gateway holds `model`, `messages` and `temperature` and no
     other field, and its messages have text contents.
 17. The store's requests use the paths and bodies of the retrieval service, and a
-    search sends the mode `vector`, `k`, `include_metadata` as true and no filter.
+    search sends the store's search mode, `k`, `include_metadata` as true and no
+    filter. The store built from the settings searches in their mode.
 18. `load_settings` fails and names the variable when a required one is missing, when
-    `RAG_MIN_SCORE` is not a number, or when `RAG_TOP_K` is outside 1 to 100.
+    `RAG_MIN_SCORE` is not a number, when `RAG_SEARCH_MODE` is not one of the three
+    modes, when `RAG_MIN_SCORE` is given with a mode other than `vector`, or when
+    `RAG_TOP_K` is outside 1 to 100. `RAG_MIN_SCORE` left out means no threshold.
 19. The scores equal values worked by hand on made-up results. Changing only the
     answers' texts leaves the retrieval scores unchanged. An abstention on an
     answerable case counts against `answer_correct`.

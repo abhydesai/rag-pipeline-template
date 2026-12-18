@@ -37,6 +37,32 @@ def test_evaluate_stops_before_any_request_when_a_quote_is_not_in_its_document(
     assert "old-value" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("min_score", "in_report"), [("0", True), ("", False)], ids=["0", "left out"]
+)
+def test_evaluate_reports_the_share_stopped_only_when_a_threshold_is_set(
+    min_score: str,
+    in_report: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    for name, value in {**ENVIRON, "RAG_MIN_SCORE": min_score}.items():
+        monkeypatch.setenv(name, value)
+    (tmp_path / "documents").mkdir()
+    (tmp_path / "documents" / "warranty.md").write_text("The warranty is 36 months.")
+    cases = tmp_path / "cases.jsonl"
+    cases.write_text(json.dumps({"id": "off-topic", "question": "How loud is it?"}))
+    pipeline = Pipeline(
+        InMemoryChunkStore(), ScriptedChatModel(), DEFAULT_PROMPTS, top_k=5, min_score=0
+    )
+    monkeypatch.setattr(command_line, "build_pipeline", lambda settings: pipeline)
+
+    assert main(["evaluate", str(cases), str(tmp_path / "documents")]) == 0
+
+    assert ("stopped_at_threshold" in capsys.readouterr().out) is in_report
+
+
 def test_a_missing_setting_ends_a_command_with_1_and_names_the_variable(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

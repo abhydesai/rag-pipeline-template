@@ -24,7 +24,10 @@ def answer_question(question: str, history: Sequence[Turn], pipeline: Pipeline) 
     """Answer a question from the indexed documents with citations, or abstain."""
     standalone = rewrite_question(question, history, pipeline.model, pipeline.prompts)
     retrieved = tuple(pipeline.store.search(standalone, pipeline.top_k))
-    passages = tuple(found for found in retrieved if found.score >= pipeline.min_score)
+    min_score = pipeline.min_score
+    passages = tuple(
+        found for found in retrieved if min_score is None or found.score >= min_score
+    )
 
     def result(
         text: str | None, citations: tuple[Citation, ...], abstention: Abstention | None
