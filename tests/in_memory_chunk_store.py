@@ -1,4 +1,4 @@
-"""A chunk store kept in memory for the tests, with the retrieval service's limits."""
+"""A chunk store kept in memory for the tests, with the retrieval service's limit."""
 
 from collections.abc import Sequence
 
@@ -19,10 +19,13 @@ class InMemoryChunkStore:
         self.calls.append("upsert")
         self.chunks.update({chunk.id: chunk for chunk in chunks})
 
-    def delete(self, chunk_ids: Sequence[str]) -> int:
-        assert len(chunk_ids) <= MAX_ITEMS_PER_CALL
+    def delete(self, document_id: str) -> int:
         self.calls.append("delete")
-        held = [chunk_id for chunk_id in chunk_ids if chunk_id in self.chunks]
+        held = [
+            chunk_id
+            for chunk_id, chunk in self.chunks.items()
+            if chunk.document_id == document_id
+        ]
         for chunk_id in held:
             del self.chunks[chunk_id]
         return len(held)

@@ -108,8 +108,8 @@ class ChunkStore(Protocol):
         """Write the chunks, each replacing a chunk of the same id."""
         ...
 
-    def delete(self, chunk_ids: Sequence[str]) -> int:
-        """Remove the chunks with these ids, and return how many existed."""
+    def delete(self, document_id: str) -> int:
+        """Remove every chunk of the document, and return how many there were."""
         ...
 
     def search(self, query: str, k: int) -> list[RetrievedChunk]:

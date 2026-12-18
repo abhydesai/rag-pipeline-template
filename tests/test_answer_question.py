@@ -37,7 +37,7 @@ class StoreWithFixedResults:
     def upsert(self, chunks: Sequence[Chunk]) -> None:
         raise NotImplementedError
 
-    def delete(self, chunk_ids: Sequence[str]) -> int:
+    def delete(self, document_id: str) -> int:
         raise NotImplementedError
 
     def search(self, query: str, k: int) -> list[RetrievedChunk]:
