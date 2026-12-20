@@ -11,9 +11,9 @@ documents do not hold the answer. It takes follow-up questions: the caller sends
 earlier turns, and the pipeline rewrites "And after five years?" into a question that
 stands on its own before it searches.
 
-It is a template, not a finished product. It builds the least that makes the system
-work, puts each part that differs between uses behind a swap point, and lists what it
-leaves out and where each would attach.
+As a template, it builds the least that makes the system work, puts each part that
+differs between uses behind a swap point, and lists what it leaves out and where each
+would attach.
 
 ## What it does
 
